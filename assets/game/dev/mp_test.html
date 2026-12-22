@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<!-- Developer test page (not shipped in the app): two game copies side by side
+     playing an online room through a relay, for checking that both stay in sync. -->
+<html><head><meta charset="utf-8"><title>MP test</title></head>
+<body style="margin:0;background:#111;display:flex;gap:4px">
+<iframe id="A" style="width:49vw;height:96vh;border:0"></iframe>
+<iframe id="B" style="width:49vw;height:96vh;border:0"></iframe>
+<script>
+  const v = Date.now();
+  document.getElementById('A').src = '../index.html?mpA=1&v=' + v;
+  document.getElementById('B').src = '../index.html?mpB=1&v=' + v;
+</script>
+</body></html>

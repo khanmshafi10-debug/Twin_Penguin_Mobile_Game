@@ -1,0 +1,46 @@
+rules_version = '2';
+
+// Twin Penguin Rush: each player (a guest Firebase Auth account per install)
+// may read and write only their own record at players/{uid}. Nothing else in
+// the database can be read or written from the app. You can see everything
+// in the Firebase console.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /players/{uid} {
+      function isOwner() {
+        return request.auth != null && request.auth.uid == uid;
+      }
+      function smallString(field) {
+        return !(field in request.resource.data)
+          || (request.resource.data[field] is string && request.resource.data[field].size() <= 60);
+      }
+      function count(field) {
+        return !(field in request.resource.data)
+          || (request.resource.data[field] is int
+              && request.resource.data[field] >= 0
+              && request.resource.data[field] < 1000000000);
+      }
+      function validPlayer() {
+        return request.resource.data.keys().hasOnly([
+            'createdAt', 'lastSeen', 'sessions', 'runs', 'totalMeters', 'totalFood',
+            'bestScore', 'bestCombo', 'onlineMatches', 'mapRuns', 'lastMap',
+            'leftSkin', 'rightSkin', 'appVersion', 'android', 'device', 'locale'])
+          && count('sessions') && count('runs') && count('totalMeters') && count('totalFood')
+          && count('bestScore') && count('bestCombo') && count('onlineMatches')
+          && smallString('lastMap') && smallString('leftSkin') && smallString('rightSkin')
+          && smallString('appVersion') && smallString('android') && smallString('device')
+          && smallString('locale')
+          && (!('mapRuns' in request.resource.data)
+              || (request.resource.data.mapRuns is map && request.resource.data.mapRuns.size() <= 10));
+      }
+
+      allow read: if isOwner();
+      allow create, update: if isOwner() && validPlayer();
+      allow delete: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

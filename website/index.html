@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Twin Penguin Rush — Download for Android</title>
+<meta name="description" content="Two penguins, two thumbs. A 3D endless runner with jungle, snow and split worlds — race solo or play with a friend online. Free download for Android.">
+<meta name="theme-color" content="#0b2135">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="img/icon-192.png">
+<meta property="og:title" content="Twin Penguin Rush">
+<meta property="og:description" content="Two penguins, two thumbs. Race solo or play with a friend online. Free for Android.">
+<meta property="og:image" content="img/icon-512.png">
+<meta property="og:type" content="website">
+<style>
+  :root {
+    --bg1: #0b2135; --bg2: #13304a; --card: rgba(255,255,255,.06); --line: rgba(255,255,255,.12);
+    --text: #eef7ff; --muted: #a8c2d8; --cyan: #3fc7e8; --orange: #ff9f4d; --green: #7bd389;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; color: var(--text); line-height: 1.55;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+    background: radial-gradient(1200px 600px at 15% -10%, rgba(63,199,232,.22), transparent 60%),
+                radial-gradient(1000px 600px at 110% 10%, rgba(255,159,77,.18), transparent 60%),
+                linear-gradient(180deg, var(--bg1), var(--bg2));
+    min-height: 100vh;
+  }
+  a { color: var(--cyan); }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 0 20px; }
+  header.hero { text-align: center; padding: 48px 0 28px; }
+  .icon { width: 116px; height: 116px; border-radius: 28px; box-shadow: 0 14px 40px rgba(0,0,0,.45), 0 0 0 1px var(--line); }
+  h1 {
+    margin: 18px 0 6px; font-size: clamp(34px, 7vw, 56px); line-height: 1.05; font-weight: 900; letter-spacing: .5px;
+    background: linear-gradient(180deg, #ffffff 10%, #bff0ff 55%, #5fd8ff); -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  h1 span { background: linear-gradient(180deg, #ffe7b0, #ffb347 55%, #ff7a1a); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .tagline { color: var(--muted); font-size: clamp(16px, 3.6vw, 19px); margin: 0 auto 26px; max-width: 560px; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 12px; text-decoration: none; cursor: pointer;
+    font-weight: 900; letter-spacing: .6px; font-size: 19px; color: #fff; border: 0;
+    padding: 18px 30px; border-radius: 999px;
+    background: linear-gradient(180deg, #ffc069, #ff8a1f 55%, #f26b0c);
+    box-shadow: 0 6px 0 #b8480a, 0 14px 30px rgba(255,138,31,.45);
+    transition: transform .08s ease, box-shadow .08s ease;
+  }
+  .btn:active { transform: translateY(4px); box-shadow: 0 2px 0 #b8480a, 0 8px 20px rgba(255,138,31,.4); }
+  .btn svg { width: 26px; height: 26px; flex: none; }
+  .meta { color: var(--muted); font-size: 14px; margin-top: 14px; }
+  .alt { margin-top: 10px; font-size: 14px; color: var(--muted); }
+  .alt a { white-space: nowrap; }
+  .desktop-note { display: none; margin: 16px auto 0; max-width: 520px; font-size: 14px; color: var(--muted);
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; }
+  .shots { display: flex; gap: 14px; overflow-x: auto; padding: 8px 2px 18px; scroll-snap-type: x mandatory; }
+  .shots img { height: 210px; width: auto; border-radius: 16px; border: 1px solid var(--line); box-shadow: 0 10px 28px rgba(0,0,0,.4); scroll-snap-align: center; flex: none; }
+  h2 { font-size: 24px; margin: 34px 0 14px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 16px 18px; }
+  .card b { display: block; font-size: 17px; margin-bottom: 4px; }
+  .card p { margin: 0; color: var(--muted); font-size: 15px; }
+  .emoji { font-size: 26px; display: block; margin-bottom: 6px; }
+  ol.steps { margin: 0; padding-left: 22px; }
+  ol.steps li { margin: 8px 0; }
+  .note { font-size: 14px; color: var(--muted); margin-top: 10px; }
+  .pill { display: inline-block; font-weight: 800; font-size: 13px; padding: 2px 10px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255,255,255,.08); }
+  details { margin-top: 10px; }
+  summary { cursor: pointer; color: var(--muted); font-size: 14px; }
+  code { font-size: 12px; word-break: break-all; color: #cfe6f5; }
+  footer { text-align: center; color: var(--muted); font-size: 13px; padding: 40px 0 34px; }
+  @media (min-width: 760px) { .shots img { height: 260px; } }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header class="hero">
+    <img class="icon" src="img/icon-512.png" alt="Twin Penguin Rush icon" width="116" height="116">
+    <h1>Twin Penguin <span>Rush</span></h1>
+    <p class="tagline">Two penguins, two thumbs. Dash through snowy mountains, a lush jungle or a split world — solo, or with a friend online.</p>
+
+    <a id="download" class="btn" href="downloads/TwinPenguinRush-1.2.2-arm64.apk" download>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M6.5 10.5 12 16l5.5-5.5M4 20h16"/></svg>
+      <span>Download for Android</span>
+    </a>
+    <div class="meta" id="meta">Version 1.2.2 · 48 MB · Android 7.0 or newer · Free</div>
+    <div class="alt" id="alt">
+      Older 32-bit phone? <a href="downloads/TwinPenguinRush-1.2.2-armv7.apk" download>Download this one (46 MB)</a> ·
+      Chromebook / emulator? <a href="downloads/TwinPenguinRush-1.2.2-x86_64.apk" download>x86_64 (50 MB)</a>
+    </div>
+    <p class="desktop-note" id="desktopNote">📱 You're on a computer. Open this page on your <b>Android phone</b> to download and install the game.</p>
+  </header>
+
+  <section aria-label="Screenshots">
+    <div class="shots">
+      <img src="img/shot-home.jpg" alt="Home screen on the split jungle and snow map" loading="lazy">
+      <img src="img/shot-online.jpg" alt="Online race with a friend" loading="lazy">
+      <img src="img/shot-gameover.jpg" alt="Results card after a run" loading="lazy">
+    </div>
+  </section>
+
+  <section>
+    <h2>What's inside</h2>
+    <div class="grid">
+      <div class="card"><span class="emoji">🐧🐧</span><b>Two penguins, two thumbs</b><p>Steer both at once: swipe up to jump, down to slide, left or right to change lanes.</p></div>
+      <div class="card"><span class="emoji">🌍</span><b>Three worlds</b><p>Snowy Alpine, a lush Jungle, and Split — jungle on one half of the screen, snow on the other.</p></div>
+      <div class="card"><span class="emoji">🤝</span><b>Play with a friend online</b><p>Make a room, share the 5-letter code, and each of you controls one penguin on your own phone.</p></div>
+      <div class="card"><span class="emoji">🌊</span><b>Swim &amp; swing</b><p>Dive into rivers, leap like a dolphin, and rope-swing across deep canyons.</p></div>
+      <div class="card"><span class="emoji">🐟</span><b>Food &amp; combos</b><p>Grab fish, krill, crabs and squid, and chain Perfect Duos for big scores.</p></div>
+      <div class="card"><span class="emoji">🎽</span><b>Dress up your duo</b><p>Six penguin outfits, from Cool Shades to Glacier Monarch, picked separately for each penguin.</p></div>
+      <div class="card"><span class="emoji">⚡</span><b>Smooth on any phone</b><p>Tuned for budget phones too: the game reads your screen's refresh rate and adjusts sharpness and frame pacing to stay fluid, up to 120 fps on fast phones.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>How to install</h2>
+    <div class="card">
+      <ol class="steps">
+        <li>Tap <b>Download for Android</b> above.</li>
+        <li>When it finishes, tap the file (or open it from <b>Downloads</b>).</li>
+        <li>If your phone asks, allow <b>Install unknown apps</b> for your browser, then go back.</li>
+        <li>Tap <b>Install</b>, then <b>Open</b>. Have fun!</li>
+      </ol>
+      <p class="note">The game isn't on the Play Store, so Google Play Protect may show a warning. Tap <b>More details → Install anyway</b> to continue.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2>Play with a friend</h2>
+    <div class="card">
+      <ol class="steps">
+        <li>Both of you install the game and open it.</li>
+        <li>Tap <span class="pill">PLAY WITH FRIEND</span>.</li>
+        <li>One taps <span class="pill">CREATE ROOM</span> and sends the 5-letter code.</li>
+        <li>The other taps <span class="pill">JOIN ROOM</span> and types the code.</li>
+        <li>The host picks a map and taps <span class="pill">START RACE</span>.</li>
+      </ol>
+      <p class="note">The host is the cyan penguin, the friend is the orange one. Works over Wi-Fi or mobile data. If nobody has played for a couple of days, the first room can take up to a minute while the game server wakes up.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2>What the game saves</h2>
+    <div class="card">
+      <p>The game saves your game stats to its cloud database (Google Firebase) so we can see how the game is played and keep improving it:
+        a random guest ID (no name, email or login), best score, runs, distance, food, maps played, chosen outfits, how often you open the game,
+        and your phone model, Android version and language.</p>
+      <p class="note">It does not collect your location, contacts, photos or anything else on your phone. In online rooms, only your moves are sent to your friend's phone.</p>
+    </div>
+  </section>
+
+  <details>
+    <summary>File checksums (SHA-256)</summary>
+    <p><b>arm64</b><br><code>9dafd9856c0d85b415797463f1b34581bbfbd53d7acfdb4914f20381f1fae1d3</code></p>
+    <p><b>armv7</b><br><code>cb7ec9d3397a25c3f47e0f877b2b2cd993163e5b0675621b7ff9431c11421410</code></p>
+    <p><b>x86_64</b><br><code>67aaea40ccaf16b23f637f16dce5d42a74964e23833495e9bc5948f891df1baf</code></p>
+  </details>
+</main>
+
+<footer>Twin Penguin Rush · Version 1.2.2</footer>
+
+<script>
+  // Pick the right file for this phone (Chrome on Android reports its CPU type).
+  (async function () {
+    var files = {
+      arm64: { href: 'downloads/TwinPenguinRush-1.2.2-arm64.apk', size: '48 MB' },
+      armv7: { href: 'downloads/TwinPenguinRush-1.2.2-armv7.apk', size: '46 MB' },
+      x86_64: { href: 'downloads/TwinPenguinRush-1.2.2-x86_64.apk', size: '50 MB' }
+    };
+    var ua = navigator.userAgent || '';
+    var isAndroid = /Android/i.test(ua);
+    var runsApps = isAndroid || /CrOS/i.test(ua); // phones, tablets, Chromebooks
+    var pick = 'arm64'; // default: right for almost every phone (also when downloading on a PC)
+    try {
+      var d = navigator.userAgentData;
+      if (runsApps && d && d.getHighEntropyValues) {
+        var v = await d.getHighEntropyValues(['architecture', 'bitness']);
+        if (v.architecture === 'x86') pick = 'x86_64';
+        else if (v.bitness === '32') pick = 'armv7';
+      } else if (isAndroid && /armv7|armv8l/i.test(ua) && !/aarch64|arm64/i.test(ua)) {
+        pick = 'armv7';
+      }
+    } catch (e) {}
+    var f = files[pick];
+    var btn = document.getElementById('download');
+    btn.href = f.href;
+    document.getElementById('meta').textContent = 'Version 1.2.2 · ' + f.size + ' · Android 7.0 or newer · Free';
+    if (!isAndroid) document.getElementById('desktopNote').style.display = 'block';
+  })();
+</script>
+</body>
+</html>

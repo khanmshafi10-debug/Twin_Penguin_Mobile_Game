@@ -1,0 +1,853 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0b2135">
+  <meta name="description" content="Twin Penguin Rush - two penguins, two thumbs, one snowy dash. A 3D dual-character endless runner through a winter forest and a frozen crystal lake.">
+  <title>Twin Penguin Rush | 3D Dual Endless Runner</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <!-- Titan One for the carved headline lettering: a single heavy weight with
+       flat, wide sidebearings, which is what lets a stacked text-shadow read as
+       a chiselled ice extrusion instead of a blur. Baloo 2 for buttons and
+       labels, Nunito for body copy - the most legible rounded sans at the small
+       sizes a child reads on a phone. -->
+  <link href="https://fonts.googleapis.com/css2?family=Titan+One&family=Baloo+2:wght@600;700;800&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="icon" type="image/png" href="./favicon.png">
+  <link rel="apple-touch-icon" href="./icon.png">
+
+  <!-- Local import map for static development servers (Live Server / standard HTTP) -->
+
+
+  <!-- Content Security Policy. In a Capacitor WebView this is the last line
+       of defence if anything ever manages to inject markup: no third-party
+       script may run, nothing may be eval'd from a string, and the page
+       cannot be framed. Native AdMob runs outside the WebView, so ad
+       delivery needs no exception here - one of the reasons to prefer the
+       native AdMob plugin over a web ad tag. 'unsafe-inline' is granted to
+       style-src only, because Vite emits small inline stylesheets; script-src
+       stays locked to 'self' (build.modulePreload.polyfill is disabled in
+       vite.config.js so no inline bootstrap script is generated). -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' data: blob: http: https:; script-src 'self' 'unsafe-inline' 'unsafe-eval' http: https:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: http: https:; media-src 'self' data: blob: http: https:; connect-src 'self' data: blob: http: https: ws: wss: https://fonts.googleapis.com https://fonts.gstatic.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none';">
+
+  <!-- Don't leak the player's page history to third parties, and don't let
+       the WebView sniff a response into a different content type. -->
+  <meta name="referrer" content="no-referrer">
+  <script id="tpr-webgl-check">
+    // The 3D engine needs WebGL 2. Very old graphics chips, or an outdated
+    // Android System WebView, don't have it: tell the app (it shows how to fix
+    // it) instead of leaving a black screen.
+    (function () {
+      var ok = false;
+      try {
+        var c = document.createElement('canvas'), gl = c.getContext('webgl2');
+        ok = !!gl;
+        var lose = gl && gl.getExtension('WEBGL_lose_context');
+        if (lose) lose.loseContext();
+      } catch (e) {}
+      window.__tprWebGL2 = ok;
+      if (ok) return;
+      function tell() {
+        try {
+          if (window.FlutterBridge && window.FlutterBridge.postMessage)
+            window.FlutterBridge.postMessage(JSON.stringify({ type: 'unsupported', reason: 'webgl2', ua: String(navigator.userAgent).slice(0, 160) }));
+        } catch (e) {}
+      }
+      tell();
+      setTimeout(tell, 1500);
+      document.addEventListener('DOMContentLoaded', function () {
+        var d = document.createElement('div');
+        d.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#0b2135;color:#fff;display:flex;align-items:center;justify-content:center;text-align:center;font:600 16px sans-serif;padding:24px';
+        d.innerHTML = '<div><div style="font-size:22px;font-weight:900;margin-bottom:10px">3D graphics not available</div>This phone can\'t run the 3D game yet.<br>Update <b>Android System WebView</b> and <b>Chrome</b> in the Play Store, then open the game again.</div>';
+        document.body.appendChild(d);
+      });
+    })();
+  </script>
+  <script id="tpr-error-relay">
+    // Report engine errors to the Flutter app (they show up in the device log),
+    // so a problem on a phone can be found instead of a silent stuck screen.
+    (function () {
+      var sent = 0;
+      function send(m) {
+        if (sent > 40) return;
+        try {
+          if (window.FlutterBridge && window.FlutterBridge.postMessage) {
+            sent++;
+            window.FlutterBridge.postMessage(JSON.stringify({ type: 'jsError', message: String(m).slice(0, 900) }));
+          }
+        } catch (e) {}
+      }
+      window.addEventListener('error', function (e) {
+        send((e.message || 'error') + ' @ ' + (e.filename || '') + ':' + (e.lineno || '') + ':' + (e.colno || '') + (e.error && e.error.stack ? ' | ' + e.error.stack : ''));
+      });
+      window.addEventListener('unhandledrejection', function (e) {
+        var r = e.reason;
+        send('unhandled: ' + (r && (r.stack || r.message) || r));
+      });
+      var ce = console.error;
+      console.error = function () {
+        send(Array.prototype.map.call(arguments, function (a) { return a && a.stack ? a.stack : String(a); }).join(' '));
+        return ce.apply(console, arguments);
+      };
+    })();
+  </script>
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "/node_modules/three/build/three.module.js",
+      "three/": "/node_modules/three/",
+      "three/examples/jsm/": "/node_modules/three/examples/jsm/"
+    }
+  }
+  </script>
+  <script type="module" crossorigin src="./assets/index-BqbgLG9U.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-Bqt2RMWb.css">
+  <style>
+    /* Suppress legacy HTML DOM overlays so Flutter renders the lively, cohesive native screens */
+    .ui-layer,
+    .snow-panel,
+    #loading-overlay,
+    #main-menu,
+    #hud-overlay,
+    #mobile-thumb-controls,
+    #char-select-modal,
+    #char-picked-modal,
+    #tutorial-screen,
+    #countdown-overlay,
+    #pause-modal,
+    #revive-modal,
+    #game-over-modal,
+    #biome-banner,
+    #split-divider,
+    #snowfall {
+      display: none !important;
+      visibility: hidden !important;
+      pointer-events: none !important;
+      opacity: 0 !important;
+    }
+    html, body, #game-container, #game-canvas {
+      width: 100% !important;
+      height: 100% !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      overflow: hidden !important;
+      touch-action: none !important;
+      background: transparent !important;
+    }
+  </style>
+</head>
+<body>
+  <!-- ==================================================================== -->
+  <!-- ARTWORK SPRITE                                                       -->
+  <!-- Drawn as vectors rather than emoji so the penguins and ice crystals   -->
+  <!-- look identical on every device, stay sharp at any size, and can be    -->
+  <!-- recoloured per skin. The penguin lives in <defs> as a plain group so   -->
+  <!-- both the happy and the dizzy symbol can reuse it without the nested    -->
+  <!-- viewBox scaling that reusing a <symbol> would introduce.               -->
+  <!-- ==================================================================== -->
+  <svg class="svg-sprite" aria-hidden="true" focusable="false">
+    <defs>
+      <g id="peng-art">
+        <ellipse cx="35" cy="104" rx="13" ry="6" style="fill:var(--peng-beak,#ffa63d)"/>
+        <ellipse cx="65" cy="104" rx="13" ry="6" style="fill:var(--peng-beak,#ffa63d)"/>
+        <path d="M50 5c23 0 35 21 35 48 0 29-14 47-35 47S15 82 15 53C15 26 27 5 50 5Z" style="fill:var(--peng-body,#37556f)"/>
+        <path d="M50 5c15 0 26 10 31 24-9-9-19-13-31-13s-22 4-31 13C24 15 35 5 50 5Z" style="fill:var(--peng-gloss,rgba(255,255,255,.26))"/>
+        <path d="M14 45c-7 7-8 24-2 36 4 9 10 8 10-3 0-10-2-23-8-33Z" style="fill:var(--peng-body,#37556f)"/>
+        <path d="M86 45c7 7 8 24 2 36-4 9-10 8-10-3 0-10 2-23 8-33Z" style="fill:var(--peng-body,#37556f)"/>
+        <ellipse cx="50" cy="63" rx="24" ry="33" style="fill:var(--peng-belly,#f4fcff)"/>
+        <ellipse cx="39" cy="39" rx="6.6" ry="7.6" fill="#14242f"/>
+        <ellipse cx="61" cy="39" rx="6.6" ry="7.6" fill="#14242f"/>
+        <circle cx="41.2" cy="36" r="2.5" fill="#ffffff"/>
+        <circle cx="63.2" cy="36" r="2.5" fill="#ffffff"/>
+        <path d="M50 45.5 60 53l-10 6.5L40 53Z" style="fill:var(--peng-beak,#ffa63d)"/>
+      </g>
+
+      <g id="flake-arm" fill="none" stroke-linecap="round">
+        <path d="M50 50V10"/>
+        <path d="M50 20l-9 9M50 20l9 9"/>
+        <path d="M50 33l-6.5 6.5M50 33l6.5 6.5"/>
+      </g>
+    </defs>
+
+    <symbol id="ico-penguin" viewBox="0 0 100 112">
+      <use href="#peng-art"/>
+    </symbol>
+
+    <symbol id="ico-penguin-dizzy" viewBox="0 0 100 112">
+      <use href="#peng-art"/>
+      <ellipse cx="39" cy="39" rx="8.4" ry="9" style="fill:var(--peng-belly,#f4fcff)"/>
+      <ellipse cx="61" cy="39" rx="8.4" ry="9" style="fill:var(--peng-belly,#f4fcff)"/>
+      <g stroke="#14242f" stroke-width="3.6" stroke-linecap="round">
+        <path d="M34.5 34.5 43.5 43.5M43.5 34.5 34.5 43.5"/>
+        <path d="M56.5 34.5 65.5 43.5M65.5 34.5 56.5 43.5"/>
+      </g>
+    </symbol>
+
+    <symbol id="ico-flake" viewBox="0 0 100 100">
+      <g stroke="currentColor" stroke-width="4.4" fill="none">
+        <use href="#flake-arm"/>
+        <use href="#flake-arm" transform="rotate(60 50 50)"/>
+        <use href="#flake-arm" transform="rotate(120 50 50)"/>
+        <use href="#flake-arm" transform="rotate(180 50 50)"/>
+        <use href="#flake-arm" transform="rotate(240 50 50)"/>
+        <use href="#flake-arm" transform="rotate(300 50 50)"/>
+      </g>
+      <circle cx="50" cy="50" r="5.6" fill="currentColor"/>
+    </symbol>
+
+    <symbol id="ico-shatter" viewBox="0 0 100 100">
+      <g fill="currentColor">
+        <path d="M50 4 58 31 42 31Z"/>
+        <path d="M96 50 69 58 69 42Z"/>
+        <path d="M50 96 42 69 58 69Z"/>
+        <path d="M4 50 31 42 31 58Z"/>
+        <path d="M83 17 65 39 60 23Z"/>
+        <path d="M17 83 39 61 23 56Z"/>
+        <path d="M83 83 61 77 77 61Z"/>
+        <path d="M17 17 39 23 23 39Z"/>
+      </g>
+    </symbol>
+  </svg>
+
+  <div id="game-container">
+    <canvas id="webgl-canvas"></canvas>
+
+    <!-- Ambient snow. Three painted layers rather than a node per flake; fades
+         out during play so it never competes with the track. -->
+    <div id="snowfall" aria-hidden="true">
+      <div class="snow-layer snow-layer--far"></div>
+      <div class="snow-layer snow-layer--mid"></div>
+      <div class="snow-layer snow-layer--near"></div>
+    </div>
+
+    <!-- The seam down the middle of the screen. Its badge carries a blue dot
+         and a tangerine dot, so the divider explains itself. -->
+    <div id="split-divider" aria-hidden="true">
+      <div class="divider-line"></div>
+      <div class="divider-badge">TWIN RUSH</div>
+    </div>
+
+    <!-- Announces each new biome mid-run. Lives outside the UI layers so it can
+         float over the HUD, and never takes pointer events. -->
+    <div id="biome-banner" role="status" aria-live="polite">
+      <span class="biome-banner__emoji"></span>
+      <span class="biome-banner__text"></span>
+    </div>
+
+    <!-- ================================================================== -->
+    <!-- LOADING                                                            -->
+    <!-- ================================================================== -->
+    <div id="loading-overlay" class="ui-layer active">
+      <!-- The crest sits outside the panel: the panel is clipped to its
+           chamfered silhouette, so anything meant to overhang the frame has to
+           be a sibling rather than a child. -->
+      <div class="panel-stack">
+        <div class="twin-crest" aria-hidden="true">
+          <span class="crest-bird crest-bird--left">
+            <svg viewBox="0 0 100 112"><use href="#ico-penguin"/></svg>
+          </span>
+          <span class="crest-flake">
+            <svg viewBox="0 0 100 100"><use href="#ico-flake"/></svg>
+          </span>
+          <span class="crest-bird crest-bird--right">
+            <svg viewBox="0 0 100 112"><use href="#ico-penguin"/></svg>
+          </span>
+        </div>
+
+        <div class="snow-panel panel--loading">
+          <div class="snow-panel__gloss" aria-hidden="true"></div>
+
+          <h2 class="panel-title">Building your snowy world</h2>
+
+          <div class="loader-track">
+            <div id="loading-bar-fill" class="loader-fill"></div>
+          </div>
+
+          <p id="loading-status" class="loader-status">Waking up the penguins…</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================================================================== -->
+    <!-- HUD                                                                -->
+    <!-- ================================================================== -->
+    <div id="hud-overlay" class="ui-layer hidden">
+      <div class="hud__top">
+        <div class="hud-card">
+          <span class="hud-card__label">Distance</span>
+          <span id="score-display" class="hud-card__value">0m</span>
+        </div>
+
+        <div class="hud__center">
+          <div id="combo-badge" class="combo-pill hidden">
+            <span aria-hidden="true">🔥</span>
+            <span id="combo-text">COMBO x2</span>
+          </div>
+          <div class="speed-track" aria-hidden="true">
+            <div id="speed-fill" class="speed-fill"></div>
+          </div>
+        </div>
+
+        <div class="hud__right">
+          <div class="hud-card hud-card--best">
+            <span class="hud-card__label">Best</span>
+            <span id="best-score-hud" class="hud-card__value">0m</span>
+          </div>
+          <button id="pause-btn" class="icon-btn" aria-label="Pause the game">
+            <svg width="22" height="24" viewBox="0 0 22 24" fill="currentColor" aria-hidden="true">
+              <rect x="2" y="2" width="6" height="20" rx="3"/>
+              <rect x="14" y="2" width="6" height="20" rx="3"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- In-Game Playable Tutorial Prompts (Subway Surfers style) -->
+      <div id="tutorial-hud" class="tutorial-hud hidden">
+        <button id="tut-skip-btn" class="tut-skip-btn">Skip Tutorial ✕</button>
+
+        <div class="tut-prompt-box hidden">
+          <div id="tut-gesture-icon" class="tut-gesture-icon"></div>
+          <div class="tut-prompt-text">
+            <span id="tut-prompt-side" class="tut-side-badge tut-side-badge--left">LEFT PENGUIN</span>
+            <h2 id="tut-prompt-title" class="tut-prompt-title">SWIPE UP TO JUMP</h2>
+            <p id="tut-prompt-desc" class="tut-prompt-desc">Swipe up or press <kbd>W</kbd></p>
+          </div>
+        </div>
+
+        <div id="tut-feedback-badge" class="tut-feedback-badge hidden">
+          GREAT JUMP! ⭐
+        </div>
+      </div>
+
+      <!-- Ergonomic on-screen thumb controls for mobile touch devices -->
+      <div id="mobile-thumb-controls" class="mobile-thumb-controls" aria-label="Touch Controls">
+        <!-- Left Penguin Thumb Cluster (Cyan) -->
+        <div class="thumb-cluster thumb-cluster--left" aria-label="Left Penguin Controls">
+          <div class="thumb-header">
+            <span class="thumb-dot dot-blue" aria-hidden="true"></span>
+            <span class="thumb-title">LEFT</span>
+          </div>
+          <div class="thumb-dpad">
+            <button class="thumb-btn thumb-btn--up" data-side="left" data-action="jump" aria-label="Left Penguin Jump">
+              <span class="thumb-btn__arrow">▲</span>
+              <span class="thumb-btn__label">JUMP</span>
+            </button>
+            <div class="thumb-dpad__row">
+              <button class="thumb-btn thumb-btn--side thumb-btn--left" data-side="left" data-action="left" aria-label="Left Penguin Move Left">
+                <span class="thumb-btn__arrow">◀</span>
+              </button>
+              <div class="thumb-dpad__center" aria-hidden="true">
+                <span class="thumb-center-icon">❄️</span>
+              </div>
+              <button class="thumb-btn thumb-btn--side thumb-btn--right" data-side="left" data-action="right" aria-label="Left Penguin Move Right">
+                <span class="thumb-btn__arrow">▶</span>
+              </button>
+            </div>
+            <button class="thumb-btn thumb-btn--down" data-side="left" data-action="slide" aria-label="Left Penguin Slide">
+              <span class="thumb-btn__arrow">▼</span>
+              <span class="thumb-btn__label">SLIDE</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Right Penguin Thumb Cluster (Tangerine) -->
+        <div class="thumb-cluster thumb-cluster--right" aria-label="Right Penguin Controls">
+          <div class="thumb-header">
+            <span class="thumb-dot dot-orange" aria-hidden="true"></span>
+            <span class="thumb-title">RIGHT</span>
+          </div>
+          <div class="thumb-dpad">
+            <button class="thumb-btn thumb-btn--up" data-side="right" data-action="jump" aria-label="Right Penguin Jump">
+              <span class="thumb-btn__arrow">▲</span>
+              <span class="thumb-btn__label">JUMP</span>
+            </button>
+            <div class="thumb-dpad__row">
+              <button class="thumb-btn thumb-btn--side thumb-btn--left" data-side="right" data-action="left" aria-label="Right Penguin Move Left">
+                <span class="thumb-btn__arrow">◀</span>
+              </button>
+              <div class="thumb-dpad__center" aria-hidden="true">
+                <span class="thumb-center-icon">❄️</span>
+              </div>
+              <button class="thumb-btn thumb-btn--side thumb-btn--right" data-side="right" data-action="right" aria-label="Right Penguin Move Right">
+                <span class="thumb-btn__arrow">▶</span>
+              </button>
+            </div>
+            <button class="thumb-btn thumb-btn--down" data-side="right" data-action="slide" aria-label="Right Penguin Slide">
+              <span class="thumb-btn__arrow">▼</span>
+              <span class="thumb-btn__label">SLIDE</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================================================================== -->
+    <!-- MAIN MENU                                                          -->
+    <!-- ================================================================== -->
+    <div id="main-menu" class="ui-layer hidden">
+      <div class="panel-stack">
+        <div class="twin-crest" aria-hidden="true">
+          <span class="crest-bird crest-bird--left">
+            <svg viewBox="0 0 100 112"><use href="#ico-penguin"/></svg>
+          </span>
+          <span class="crest-flake">
+            <svg viewBox="0 0 100 100"><use href="#ico-flake"/></svg>
+          </span>
+          <span class="crest-bird crest-bird--right">
+            <svg viewBox="0 0 100 112"><use href="#ico-penguin"/></svg>
+          </span>
+        </div>
+
+        <div class="snow-panel panel--menu">
+          <div class="snow-panel__gloss" aria-hidden="true"></div>
+
+          <h1 class="wordmark">
+            <span class="wordmark__twin">Twin Penguin</span>
+            <span class="wordmark__rush">Rush</span>
+          </h1>
+
+          <p class="tagline">Dual-thumb 3D winter runner</p>
+
+          <div class="stat-pill">
+            <span class="stat-pill__icon" aria-hidden="true">🏆</span>
+            <span class="stat-pill__label">Best distance</span>
+            <span id="menu-best-score" class="stat-pill__value">0m</span>
+          </div>
+
+          <button id="play-btn" class="btn btn--play btn--wide btn-pulse">
+            <span class="btn__glyph" aria-hidden="true">▶</span>Play now
+          </button>
+
+          <div class="btn-row">
+            <button id="char-select-btn" class="btn btn--soft">
+              <span class="btn__glyph" aria-hidden="true">🛍️</span>Shop
+            </button>
+            <button id="tutorial-btn" class="btn btn--soft">
+              <span class="btn__glyph" aria-hidden="true">📖</span>How to play
+            </button>
+            <button id="audio-toggle-btn" class="btn btn--soft btn--round" aria-label="Turn sound on or off">
+              <span id="audio-icon">🔊</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================================================================== -->
+    <!-- PENGUIN PICKER                                                     -->
+    <!-- ================================================================== -->
+    <div id="char-select-modal" class="ui-layer hidden">
+      <div class="snow-panel panel--penguins">
+        <div class="snow-panel__gloss" aria-hidden="true"></div>
+
+        <h2 class="panel-title">Pick your penguins</h2>
+        <p class="panel-note">Choose one for each side of the screen.</p>
+
+        <div class="penguin-tabs">
+          <button id="tab-left-penguin" class="tab-btn active">
+            <span class="tab-dot dot-blue" aria-hidden="true"></span>Left penguin
+          </button>
+          <button id="tab-right-penguin" class="tab-btn">
+            <span class="tab-dot dot-orange" aria-hidden="true"></span>Right penguin
+          </button>
+        </div>
+
+        <!-- Each card tints the same vector penguin through custom properties,
+             so five skins cost one drawing. -->
+        <div id="skin-cards-container" class="skin-grid panel-scroll">
+          <div class="skin-card skin-card--classic" data-skin-id="character_classic">
+            <span class="skin-card__face" aria-hidden="true">
+              <svg viewBox="0 0 100 112"><use href="#ico-penguin"/></svg>
+            </span>
+            <span class="skin-card__text">
+              <span class="skin-name">Little Classic</span>
+              <span class="skin-desc">The very first penguin. Ready for anything.</span>
+              <span class="skin-status-tag">Pick</span>
+            </span>
+          </div>
+
+          <div class="skin-card skin-card--scarf" data-skin-id="character_scarf">
+            <span class="skin-card__face" aria-hidden="true">
+              <svg viewBox="0 0 100 112"><use href="#ico-penguin"/></svg>
+              <span class="skin-card__badge">🧣</span>
+            </span>
+            <span class="skin-card__text">
+              <span class="skin-name">Cosy Scarf</span>
+              <span class="skin-desc">Wrapped up warm for the coldest days.</span>
+              <span class="skin-status-tag">Pick</span>
+            </span>
+          </div>
+
+          <div class="skin-card skin-card--cool" data-skin-id="character_cool">
+            <span class="skin-card__face" aria-hidden="true">
+              <svg viewBox="0 0 100 112"><use href="#ico-penguin"/></svg>
+              <span class="skin-card__badge">😎</span>
+            </span>
+            <span class="skin-card__text">
+              <span class="skin-name">Sunny Shades</span>
+              <span class="skin-desc">Wears sunglasses, even in a snowstorm.</span>
+              <span class="skin-status-tag">Pick</span>
+            </span>
+          </div>
+
+          <div class="skin-card skin-card--explorer" data-skin-id="character_explorer">
+            <span class="skin-card__face" aria-hidden="true">
+              <svg viewBox="0 0 100 112"><use href="#ico-penguin"/></svg>
+              <span class="skin-card__badge">🎒</span>
+            </span>
+            <span class="skin-card__text">
+              <span class="skin-name">Brave Explorer</span>
+              <span class="skin-desc">Backpack packed with snacks and maps.</span>
+              <span class="skin-status-tag">Pick</span>
+            </span>
+          </div>
+
+          <div class="skin-card skin-card--king" data-skin-id="character_king">
+            <span class="skin-card__face" aria-hidden="true">
+              <svg viewBox="0 0 100 112"><use href="#ico-penguin"/></svg>
+              <span class="skin-card__badge">👑</span>
+            </span>
+            <span class="skin-card__text">
+              <span class="skin-name">King Penguin</span>
+              <span class="skin-desc">Wears a shiny golden crown. Very fancy.</span>
+              <span class="skin-status-tag">Pick</span>
+            </span>
+          </div>
+
+          <div class="skin-card skin-card--olaf" data-skin-id="character_olaf">
+            <span class="skin-card__face" aria-hidden="true">
+              <span class="skin-card__badge" style="font-size: 2.4rem;">⛄</span>
+            </span>
+            <span class="skin-card__text">
+              <span class="skin-name">Olaf Snowman</span>
+              <span class="skin-desc">Loves warm hugs & speeding down icy tracks!</span>
+              <span class="skin-status-tag">Pick</span>
+            </span>
+          </div>
+        </div>
+
+        <button id="close-char-select-btn" class="btn btn--play btn--wide">
+          <span class="btn__glyph" aria-hidden="true">✓</span>All set!
+        </button>
+      </div>
+    </div>
+
+    <!-- ================================================================== -->
+    <!-- CHARACTER PICKED CELEBRATION SHOWCASE                              -->
+    <!-- ================================================================== -->
+    <div id="char-picked-modal" class="ui-layer hidden">
+      <div class="panel-stack">
+        <div class="snow-panel panel--picked">
+          <div class="snow-panel__gloss" aria-hidden="true"></div>
+
+          <div class="picked-sparkles" aria-hidden="true">
+            <span class="sparkle s1">✨</span>
+            <span class="sparkle s2">🌟</span>
+            <span class="sparkle s3">🎉</span>
+            <span class="sparkle s4">✨</span>
+            <span class="sparkle s5">⭐</span>
+          </div>
+
+          <div class="picked-hero">
+            <div id="picked-avatar-display" class="picked-avatar-bounce">
+              <svg viewBox="0 0 100 112"><use href="#ico-penguin"/></svg>
+            </div>
+            <div class="picked-pedestal" aria-hidden="true"></div>
+          </div>
+
+          <span id="picked-side-badge" class="picked-badge">LEFT PENGUIN READY!</span>
+          <h2 id="picked-char-name" class="picked-title">Cosy Scarf</h2>
+          <p id="picked-char-desc" class="picked-sub">Wrapped up warm for the coldest days.</p>
+
+          <div class="picked-actions">
+            <button id="picked-action-btn" class="btn btn--play btn--wide btn-pulse">
+              <span class="btn__glyph" aria-hidden="true">✓</span>Pick Penguin
+            </button>
+            <button id="picked-race-btn" class="btn btn--soft">
+              <span class="btn__glyph" aria-hidden="true">▶</span>Race now!
+            </button>
+            <button id="picked-back-btn" class="btn btn--soft">
+              <span class="btn__glyph" aria-hidden="true">🛍️</span>Back to Shop
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================================================================== -->
+    <!-- HOW TO PLAY                                                        -->
+    <!-- ================================================================== -->
+    <div id="tutorial-screen" class="ui-layer hidden">
+      <div class="snow-panel panel--how">
+        <div class="snow-panel__gloss" aria-hidden="true"></div>
+
+        <h2 class="panel-title">How to play</h2>
+        <p class="panel-note">You run both penguins at the same time — one on each half of the screen.</p>
+
+        <div class="mirror">
+          <div class="mirror__side mirror__side--left">
+            <span class="side-tag side-tag--left">Left penguin</span>
+            <div class="move-list">
+              <div class="move">
+                <span class="move__arrow" aria-hidden="true">☝️</span>
+                Swipe up to jump over logs
+                <span class="keycaps"><kbd>W</kbd></span>
+              </div>
+              <div class="move">
+                <span class="move__arrow" aria-hidden="true">👇</span>
+                Swipe down to slide under arches
+                <span class="keycaps"><kbd>S</kbd></span>
+              </div>
+              <div class="move">
+                <span class="move__arrow" aria-hidden="true">👈</span>
+                Swipe sideways to switch lane
+                <span class="keycaps"><kbd>A</kbd><kbd>D</kbd></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="seam" aria-hidden="true">
+            <span class="seam__clasp">
+              <svg viewBox="0 0 100 100"><use href="#ico-flake"/></svg>
+            </span>
+          </div>
+
+          <div class="mirror__side mirror__side--right">
+            <span class="side-tag side-tag--right">Right penguin</span>
+            <div class="move-list">
+              <div class="move">
+                <span class="move__arrow" aria-hidden="true">☝️</span>
+                Swipe up to jump over logs
+                <span class="keycaps"><kbd>↑</kbd></span>
+              </div>
+              <div class="move">
+                <span class="move__arrow" aria-hidden="true">👇</span>
+                Swipe down to slide under arches
+                <span class="keycaps"><kbd>↓</kbd></span>
+              </div>
+              <div class="move">
+                <span class="move__arrow" aria-hidden="true">👉</span>
+                Swipe sideways to switch lane
+                <span class="keycaps"><kbd>←</kbd><kbd>→</kbd></span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="tip-note">
+          <span class="tip-note__icon" aria-hidden="true">⭐</span>
+          <span>Move both penguins at the same moment for a <strong>Perfect Duo</strong>. That is how you score big.</span>
+        </div>
+
+        <div class="tut-actions">
+          <button id="tut-start-btn" class="btn btn--play btn--wide btn-pulse">
+            <span class="btn__glyph" aria-hidden="true">▶</span>I'm ready!
+          </button>
+          <button id="tut-menu-btn" class="btn btn--soft">
+            <span class="btn__glyph" aria-hidden="true">🏠</span>Menu
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================================================================== -->
+    <!-- COUNTDOWN                                                          -->
+    <!-- ================================================================== -->
+    <div id="countdown-overlay" class="ui-layer hidden">
+      <div id="countdown-number" class="countdown-pop">3</div>
+    </div>
+
+    <!-- ================================================================== -->
+    <!-- PAUSED                                                             -->
+    <!-- ================================================================== -->
+    <div id="pause-modal" class="ui-layer hidden">
+      <div class="panel-stack">
+        <div class="twin-crest" aria-hidden="true">
+          <span class="crest-bird crest-bird--left crest-bird--sleepy">
+            <svg viewBox="0 0 100 112"><use href="#ico-penguin"/></svg>
+          </span>
+          <span class="crest-flake">
+            <svg viewBox="0 0 100 100"><use href="#ico-flake"/></svg>
+          </span>
+          <span class="crest-bird crest-bird--right crest-bird--sleepy">
+            <svg viewBox="0 0 100 112"><use href="#ico-penguin"/></svg>
+          </span>
+        </div>
+
+        <div class="snow-panel panel--pause">
+          <div class="snow-panel__gloss" aria-hidden="true"></div>
+
+          <h2 class="panel-title">Taking a breather</h2>
+
+          <div class="stat-pill">
+            <span class="stat-pill__icon" aria-hidden="true">📏</span>
+            <span class="stat-pill__label">So far</span>
+            <span id="pause-score" class="stat-pill__value">0m</span>
+          </div>
+
+          <div class="pause-actions">
+            <button id="resume-btn" class="btn btn--play btn--wide">
+              <span class="btn__glyph" aria-hidden="true">▶</span>Keep going
+            </button>
+            <button id="restart-from-pause-btn" class="btn btn--soft">
+              <span class="btn__glyph" aria-hidden="true">↺</span>Start over
+            </button>
+            <button id="menu-from-pause-btn" class="btn btn--soft">
+              <span class="btn__glyph" aria-hidden="true">🏠</span>Home
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================================================================== -->
+    <!-- REVIVE PROMPT (5-SECOND COUNTDOWN)                                 -->
+    <!-- ================================================================== -->
+    <div id="revive-modal" class="ui-layer hidden">
+      <div class="panel-stack">
+        <div class="twin-crest" aria-hidden="true">
+          <span class="crest-bird crest-bird--left">
+            <svg viewBox="0 0 100 112"><use href="#ico-penguin"/></svg>
+          </span>
+          <span class="crest-flake">
+            <svg viewBox="0 0 100 100"><use href="#ico-flake"/></svg>
+          </span>
+          <span class="crest-bird crest-bird--right">
+            <svg viewBox="0 0 100 112"><use href="#ico-penguin"/></svg>
+          </span>
+        </div>
+
+        <div class="snow-panel panel--revive">
+          <div class="snow-panel__gloss" aria-hidden="true"></div>
+
+          <h2 class="panel-title">Revive your run!</h2>
+          <p class="panel-note">Keep your distance & streak alive.</p>
+
+          <div class="revive-timer-wrapper">
+            <div class="revive-timer-ring">
+              <svg viewBox="0 0 100 100" class="timer-svg">
+                <circle class="timer-circle-bg" cx="50" cy="50" r="42" />
+                <circle id="revive-timer-circle" class="timer-circle-bar" cx="50" cy="50" r="42" />
+              </svg>
+              <span id="revive-countdown-num" class="timer-num">5</span>
+            </div>
+          </div>
+
+          <div class="stat-pill">
+            <span class="stat-pill__icon" aria-hidden="true">📏</span>
+            <span class="stat-pill__label">Distance Saved</span>
+            <span id="revive-score" class="stat-pill__value">0m</span>
+          </div>
+
+          <div class="revive-actions">
+            <button id="revive-now-btn" class="btn btn--warm btn--wide btn-pulse">
+              <span class="btn__glyph" aria-hidden="true">🎬</span>Revive Now
+            </button>
+            <button id="skip-revive-btn" class="btn btn--soft">
+              <span class="btn__glyph" aria-hidden="true">✕</span>No Thanks
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================================================================== -->
+    <!-- RUN FINISHED                                                       -->
+    <!-- ================================================================== -->
+    <div id="game-over-modal" class="ui-layer hidden">
+      <div class="panel-stack">
+        <div class="snow-panel panel--over">
+          <div class="snow-panel__gloss" aria-hidden="true"></div>
+
+          <div class="over-title-row">
+            <span class="over-title-bird over-title-bird--left" aria-hidden="true">
+              <svg viewBox="0 0 100 112"><use href="#ico-penguin-dizzy"/></svg>
+            </span>
+            <h2 class="over-title">Game over</h2>
+            <span class="over-title-bird over-title-bird--right" aria-hidden="true">
+              <svg viewBox="0 0 100 112"><use href="#ico-penguin-dizzy"/></svg>
+            </span>
+          </div>
+          <p id="crash-reason" class="crash-tip">Your penguin bumped into something snowy.</p>
+
+          <div class="score-slab">
+            <span class="score-slab__label">You ran</span>
+            <span id="final-score" class="score-slab__value">0m</span>
+
+            <div id="new-high-badge" class="best-ribbon hidden">
+              <span aria-hidden="true">⭐</span>Brand new best!
+            </div>
+          </div>
+
+          <div class="mini-stats">
+            <div class="mini-stat mini-stat--best">
+              <span class="mini-stat__icon" aria-hidden="true">🏆</span>
+              <span class="mini-stat__label">Best</span>
+              <span id="final-best-score" class="mini-stat__value">0m</span>
+            </div>
+            <div class="mini-stat mini-stat--combo">
+              <span class="mini-stat__icon" aria-hidden="true">⚡</span>
+              <span class="mini-stat__label">Combo</span>
+              <span id="final-combo" class="mini-stat__value">x0</span>
+            </div>
+            <div class="mini-stat mini-stat--duo">
+              <span class="mini-stat__icon" aria-hidden="true">⭐</span>
+              <span class="mini-stat__label">Duos</span>
+              <span id="final-perfects" class="mini-stat__value">0</span>
+            </div>
+          </div>
+
+          <div class="over-actions">
+            <div class="action">
+              <button id="play-again-btn" class="btn btn--play">
+                <span class="btn__glyph" aria-hidden="true">▶</span>Race again
+              </button>
+            </div>
+
+            <div class="action">
+              <button id="menu-from-gameover-btn" class="btn btn--soft">
+                <span class="btn__glyph" aria-hidden="true">🏠</span>Home
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Live Wardrobe & 3D Character Preview Bridge
+    window.previewSkin = function(side, skinId) {
+      if (window.gameManager) {
+        const p = side === 'left' ? window.gameManager.leftPenguin : window.gameManager.rightPenguin;
+        if (p) {
+          p.applySkin(skinId);
+          if (p.actions && p.actions.has('idle')) {
+            p.playAction('idle');
+          }
+        }
+      }
+    };
+
+    window.rotatePreviewPenguin = function(side, deltaAngle) {
+      if (window.gameManager) {
+        const p = side === 'left' ? window.gameManager.leftPenguin : window.gameManager.rightPenguin;
+        if (p && p.skinGroup) {
+          p.skinGroup.rotation.y += deltaAngle;
+        }
+      }
+    };
+
+    window.resetPreviewPenguin = function(side) {
+      if (window.gameManager) {
+        const p = side === 'left' ? window.gameManager.leftPenguin : window.gameManager.rightPenguin;
+        if (p && p.skinGroup) {
+          p.skinGroup.rotation.y = Math.PI;
+        }
+      }
+    };
+  </script>
+</body>
+</html>
