@@ -2,35 +2,59 @@
 
 A 3D endless runner for Android that you play with both thumbs. The left thumb steers the cyan penguin, the right thumb steers the orange one, and one crash ends the run for both.
 
-**[Download the game](https://twin-penguin-rush.vercel.app)** (Android 7.0 or newer, free, no account needed)
+**[Download the game](https://twin-penguin-rush.vercel.app)** (free, no account needed)
 
-![Main menu](docs/screenshots/home.jpg)
+![Main menu](docs/screenshots/main-menu.jpg)
 
-## Features
+This repository holds both versions of the game:
+
+| Version | Made with | Android | Source |
+|---|---|---|---|
+| **HD 2.0** | Unity 6, URP, C#, Blender | 8.0 or newer | [`hd/`](hd) |
+| **1.2.2**, the first version | Flutter and three.js | 7.0 or newer | the other folders |
+
+## Features of HD 2.0
 
 - **Two-thumb control:** swipe up to jump, down to slide, left or right to change lane, on each half of the screen
-- **Three maps:** snowy Alpine, Jungle, and Split, with jungle on one half and snow on the other
-- **Rivers and rope swings** between ordinary stretches of track
+- **Three maps:** snowy Alpine, Jungle, and Split, with jungle on the left and snow on the right
+- **A planned course of 1 km** with a village, forest, cliffs, a rope swing, a canyon, a river and an avalanche
+- **Progress:** 60 levels, a 30-stage Journey, six gear items, quests, chests and a daily gift
+- **Six outfits,** chosen separately for each penguin
 - **Online races** for two friends in a private room with a 5-letter code
-- **Wardrobe** with six outfits, chosen separately for each penguin
-- **Cloud stats** saved to Firebase under an anonymous guest ID
-- **Adaptive quality** that lowers the resolution when a phone cannot keep up
+- **Three quality levels,** picked from the phone's chip and memory and adjusted while you play
+- **Works offline.** Only the race with a friend needs internet
 
 | Alpine | Jungle |
 |---|---|
-| ![Alpine](docs/screenshots/alpine.jpg) | ![Jungle](docs/screenshots/jungle.jpg) |
-| **River swim** | **Rope swing** |
-| ![River](docs/screenshots/river.jpg) | ![Rope swing](docs/screenshots/rope.jpg) |
-| **Wardrobe** | **Online race** |
-| ![Wardrobe](docs/screenshots/wardrobe.jpg) | ![Online race](docs/screenshots/online.jpg) |
+| ![Alpine map](docs/screenshots/alpine-map.jpg) | ![Jungle map](docs/screenshots/jungle-map.jpg) |
+| **Split** | **River** |
+| ![Split map](docs/screenshots/split-map.jpg) | ![River](docs/screenshots/river.jpg) |
+| **Avalanche** | **Rope swing** |
+| ![Avalanche](docs/screenshots/avalanche.jpg) | ![Rope swing](docs/screenshots/rope-swing.jpg) |
+| **Journey** | **Race with a friend** |
+| ![Journey](docs/screenshots/journey.jpg) | ![Race with a friend](docs/screenshots/race-with-a-friend.jpg) |
 
 ## How it works
 
-Flutter draws the screens, reads touch input and handles storage and networking. A three.js engine runs in a WebView and draws the 3D world. The two sides exchange JSON messages through a bridge. Solo play works offline.
+The whole HD game is one Unity app. Three small services stand outside it: the download page, the room relay for online races, and Firebase for the player totals.
 
 ![System architecture](docs/diagrams/architecture.png)
 
-## Run it
+## Run the HD version
+
+1. Install Unity **6000.6.9f1** with Android Build Support.
+2. In Unity Hub, add the folder `hd/game` and open it. The first import takes a while.
+3. Open `Assets/Scenes/Main.unity` and press Play.
+
+To build the APK from the command line:
+
+```bash
+Unity -batchmode -quit -projectPath hd/game -buildTarget Android -executeMethod Build.Android
+```
+
+The file is written to `hd/dist/TwinPenguinRush.apk`. For a Google Play build, add `-aab` and use your own upload key.
+
+## Run version 1.2.2
 
 You need Flutter 3.47 or newer, the Android SDK, and a phone or emulator.
 
@@ -38,33 +62,44 @@ You need Flutter 3.47 or newer, the Android SDK, and a phone or emulator.
 flutter pub get
 flutter run --release
 flutter test
-flutter build apk --release --split-per-abi
 ```
 
-`flutter test` runs 119 automated tests.
+`flutter test` runs 119 automated tests. `assets/game/assets/index-BqbgLG9U.js` is a built bundle. Change it through `tools/patch_engine.mjs`, not by hand.
 
-To run your own copy with cloud stats, create a Firebase project, turn on Anonymous sign-in and Firestore, publish `firebase/firestore.rules`, and put your project's values in `lib/services/firebase_config.dart`.
+## Use your own Firebase project
+
+Create a Firebase project, turn on Anonymous sign-in and Firestore, and publish `firebase/firestore.rules`. Then put your project's values in `hd/game/Assets/Scripts/Cloud.cs` for HD, or `lib/services/firebase_config.dart` for 1.2.2.
 
 ## Project layout
 
 | Folder | Contents |
 |---|---|
-| `lib/` | Flutter app: screens, touch controls, game bridge, player cloud |
-| `assets/game/` | 3D engine, models and textures |
-| `server/` | Room relay for online races (Dart and Python versions) |
+| `hd/game/` | Unity project: scripts, shaders, models, textures, sounds |
+| `hd/art/` | Python scripts that made the models in Blender and the sounds |
+| `lib/`, `assets/`, `test/`, `tools/` | Version 1.2.2: Flutter app, three.js engine, tests and scripts |
+| `server/` | Room relay for online races, used by both versions |
 | `firebase/` | Firestore security rules |
-| `tools/` | Engine patch script and Blender scripts |
-| `test/` | Automated tests |
 | `website/` | Download page |
 | `docs/` | Report, proposal, slides, diagrams and screenshots |
 
-`assets/game/assets/index-BqbgLG9U.js` is a built bundle. Change it through `tools/patch_engine.mjs`, not by hand.
+The Blender scripts read raw scans from Poly Haven that are too large to keep here. You do not need them to open or build the game, because the finished models and textures are in `hd/game/Assets/Art`.
 
 ## Documents
 
 - [Project report](docs/Project_Report.pdf)
 - [Project proposal](docs/Project_Proposal.pdf)
-- [Presentation](docs/Presentation.pptx)
+- [Presentation](docs/Presentation.pdf) ([PowerPoint](docs/Presentation.pptx))
+- [Documents of version 1.2.2](docs/v1.2.2)
+
+## Known limits
+
+- The final HD build has not been measured on a real phone yet. An earlier test build reached 49 frames per second on a Realme C63.
+- In our robot test, 58 of 60 runs finished without a fall. The two falls are still to be checked.
+- The free room relay sleeps after a quiet period, so the first room can take up to a minute to open.
+
+## Credits
+
+Textures and scans come from [Poly Haven](https://polyhaven.com) (CC0). The fonts are Roboto and Material Icons (Apache 2.0, see [`hd/licenses`](hd/licenses)).
 
 ## Team
 

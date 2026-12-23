@@ -1,0 +1,7 @@
+# keep every Unity file byte for byte
+* -text
+*.cs text
+*.shader text
+*.hlsl text
+*.py text
+*.md text
