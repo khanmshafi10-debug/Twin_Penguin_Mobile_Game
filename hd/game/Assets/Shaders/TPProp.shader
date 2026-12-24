@@ -35,7 +35,7 @@ Shader "TP/Prop" {
 #if defined(TP_LOW)
       V vert(A i) { V o; UNITY_SETUP_INSTANCE_ID(i); float3 wp = Pos(i); o.uv = i.uv * _Tile; float3 org = float3(UNITY_MATRIX_M._m03, UNITY_MATRIX_M._m13, UNITY_MATRIX_M._m23);
         half3 N = normalize(TransformObjectToWorldNormal(i.n)), L = _MainLightPosition.xyz, v = normalize(_WorldSpaceCameraPos - wp); half wrap = _Trans > 0 ? .45 : .12, all = 1 - (1 - i.c.g) * .35, fr = 1 - saturate(dot(N, v)); o.k = half4(i.c.g, i.c.b, frac(dot(org, float3(.713, .317, .519))), N.y);
-        o.lt = half4(saturate((dot(N, L) + wrap) / (1 + wrap)) * all, _Trans * pow(saturate(dot(-v, normalize(L + N * .35))), 3) * i.c.g * all, 0, all); o.amb = half4(TPAmbient(N) * i.c.g * all, fr * fr * fr * fr * fr * i.c.g * .30); o.fog = TPFogCorner(wp);
+        o.lt = half4(saturate((dot(N, L) + wrap) / (1 + wrap)) * all, _Trans * pow(saturate(dot(-v, normalize(L + N * .35))), 3) * i.c.g * all, 0, all); o.amb = half4((TPAmbient(N) + TPLamp(wp, N)) * i.c.g * all, fr * fr * fr * fr * fr * i.c.g * .30); o.fog = TPFogCorner(wp);
 #if defined(TP_METAL)
         o.wp = wp; o.n = N;
 #endif

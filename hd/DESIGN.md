@@ -2,11 +2,13 @@
 
 Remake of Twin Penguin Rush in Unity 6 (URP). Same theme as the original. Penguins only, no human characters.
 
-- **Heroes:** two penguins run side by side. Left = cyan, right = orange. Left thumb steers left, right thumb steers right. One crash ends the run (a shield can save it).
+- **Heroes:** one penguin alone, or two penguins side by side. Left = cyan, right = orange. Left thumb steers left, right thumb steers right. One crash ends the run (a shield can save it).
 - **Outfits kept from the original:** Classic, Cozy Scarf, Cool Shades, Arctic Explorer, Glacier Monarch, Aurora Glow.
-- **Maps kept:** Alpine (snow), Jungle, Split (jungle left, snow right). 1 km course, river swim, rope swing.
+- **Maps kept:** Alpine (snow), Jungle, Split (jungle left, snow right). 3 km course (60 pieces of 50 m), river swim, rope swing, lake, two caves, two glider flights, ramps. With one penguin the Split map changes from jungle to snow inside the caves.
 - **New RPG layer:** XP and levels, gear with stats, skills, quests, daily reward, chests, boss chase.
 - **Look:** realistic light, PBR textures, feathers with fur shells, real physics on scarves, snow and debris. Not cartoon.
 - **Devices:** 3 quality tiers (Low, Medium, High) picked automatically, then adaptive resolution.
 
-Art source: `art/blender/*.py` (all models are scripted). Textures: Poly Haven CC0.
+Art source: `art/blender/*.py` (all models are scripted). `kit.py` and `kit2.py` make the props, then `far.py` makes the clean simple copies that are seen from far away and on Low. Textures: Poly Haven CC0.
+
+Course pieces are made on other processor cores. A piece that comes back late or damaged is made again on the main core (the `made again` count in the test log should stay 0), and memory clean-up waits until the pieces are ready. Test: `-test pieces -max 9 -runs 4`.

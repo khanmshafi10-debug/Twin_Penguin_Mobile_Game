@@ -43,6 +43,7 @@ namespace TwinPenguin
         {
             float dt = Mathf.Min(Time.deltaTime, .033f); if (dt <= 0) return; if ((blink -= dt) < -.13f) blink = Random.Range(1.6f, 5); if (outfit == 1 || outfit == 3 || outfit == 4) Swing(dt);
         }
+        void OnEnable() => now = null; /* a penguin that was hidden forgets its movement, so the next Play really starts it */
         public bool Blinking => blink < 0;
         void Swing(float dt)
         {

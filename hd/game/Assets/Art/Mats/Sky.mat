@@ -29,9 +29,11 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
+    - _Aurora: 0
     - _Exp: 0.95
     - _Hor: 0.8
     - _Rot: 200
+    - _Stars: 0
     m_Colors:
     - _Tint: {r: 0.92, g: 0.98, b: 1.08, a: 1}
   m_BuildTextureStacks: []

@@ -1,6 +1,6 @@
 # Twin Penguin Rush
 
-A 3D endless runner for Android that you play with both thumbs. The left thumb steers the cyan penguin, the right thumb steers the orange one, and one crash ends the run for both.
+A 3D endless runner for Android. Run with one penguin, or with two at once: the left thumb steers the cyan penguin, the right thumb steers the orange one, and one crash ends the run for both.
 
 **[Download the game](https://twin-penguin-rush.vercel.app)** (free, no account needed)
 
@@ -10,15 +10,17 @@ This repository holds both versions of the game:
 
 | Version | Made with | Android | Source |
 |---|---|---|---|
-| **HD 2.0** | Unity 6, URP, C#, Blender | 8.0 or newer | [`hd/`](hd) |
+| **HD 2.1** | Unity 6, URP, C#, Blender | 8.0 or newer | [`hd/`](hd) |
 | **1.2.2**, the first version | Flutter and three.js | 7.0 or newer | the other folders |
 
-## Features of HD 2.0
+## Features of HD 2.1
 
-- **Two-thumb control:** swipe up to jump, down to slide, left or right to change lane, on each half of the screen
+- **One penguin or two:** play a single penguin with one thumb, or both penguins with two
+- **Simple control:** swipe up to jump, down to slide, left or right to change lane
 - **Three maps:** snowy Alpine, Jungle, and Split, with jungle on the left and snow on the right
-- **A planned course of 1 km** with a village, forest, cliffs, a rope swing, a canyon, a river and an avalanche
-- **Progress:** 60 levels, a 30-stage Journey, six gear items, quests, chests and a daily gift
+- **A planned course of 3 km** with villages, forests, cliffs, rope swings, a canyon, rivers, a lake, two caves, two glider flights, big ramps and avalanches
+- **Day, sunset and night,** with checkpoints, laps, rings to fly through and five golden fish to find in every lap
+- **Progress:** 60 levels, a 60-stage Journey, six gear items, quests, chests and a daily gift
 - **Six outfits,** chosen separately for each penguin
 - **Online races** for two friends in a private room with a 5-letter code
 - **Three quality levels,** picked from the phone's chip and memory and adjusted while you play
@@ -29,6 +31,8 @@ This repository holds both versions of the game:
 | ![Alpine map](docs/screenshots/alpine-map.jpg) | ![Jungle map](docs/screenshots/jungle-map.jpg) |
 | **Split** | **River** |
 | ![Split map](docs/screenshots/split-map.jpg) | ![River](docs/screenshots/river.jpg) |
+| **Glider jump** | **Glow caves** |
+| ![Glider jump](docs/screenshots/glider.jpg) | ![Glow caves](docs/screenshots/glow-cave.jpg) |
 | **Avalanche** | **Rope swing** |
 | ![Avalanche](docs/screenshots/avalanche.jpg) | ![Rope swing](docs/screenshots/rope-swing.jpg) |
 | **Journey** | **Race with a friend** |

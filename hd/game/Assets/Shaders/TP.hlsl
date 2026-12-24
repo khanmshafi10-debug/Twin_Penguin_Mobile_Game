@@ -4,10 +4,13 @@
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 // set once per frame by Atmosphere.cs
 half4 _TPFogCol, _TPFogSun; float4 _TPFog;   // x density, y height falloff, z start, w max
-half4 _TPAmbSky, _TPAmbGround; float4 _TPWind;
-float _TPFar;
-half4 _TPGrade; // exposure, colour strength, contrast: weak phones get the same film look as strong ones, without the full-screen steps
-half3 TPTone(half3 c) { c *= _TPGrade.x; c = saturate((c * (2.51 * c + .03)) / (c * (2.43 * c + .59) + .14)); c = lerp(c, c * c * (3 - 2 * c), _TPGrade.z); return lerp(dot(c, half3(.2126, .7152, .0722)).xxx, c, _TPGrade.y); }
+half4 _TPAmbSky, _TPAmbGround, _TPGlow; float4 _TPWind; // _TPGlow: light of the crystals and mushrooms on cave walls
+static half tp_sun = 1; // the ground sets this to 0 where no sunlight can reach
+float _TPFar; float4 _TPLamp; half4 _TPLampCol; // the lantern that goes along with the penguins at night and in caves: place, strength
+static half tp_lamp = 1; // the ground takes less of it, so obstacles stand out
+half3 TPLamp(float3 wp, half3 N) { float3 d = _TPLamp.xyz - wp; float q = dot(d, d); half f = saturate(1 - q * .00042); return _TPLampCol.rgb * (_TPLamp.w * f * f * saturate(dot(N, (half3)(d * rsqrt(max(q, .01)))) * .65 + .35)); }
+half4 _TPGrade; // exposure, colour strength, contrast, red towards orange (as the film look does): weak phones get the same film look as strong ones, without the full-screen steps
+half3 TPTone(half3 c) { c.g += c.r * _TPGrade.w; c *= _TPGrade.x; c = saturate((c * (2.51 * c + .03)) / (c * (2.43 * c + .59) + .14)); c = lerp(c, c * c * (3 - 2 * c), _TPGrade.z); return lerp(dot(c, half3(.2126, .7152, .0722)).xxx, c, _TPGrade.y); }
 half3 TPFogMix(half3 c, float3 wp)
 {
     float3 d = wp - _WorldSpaceCameraPos; float l = length(d); half3 v = d / max(l, .001);
@@ -33,8 +36,8 @@ half3 TPShade(TPSurf s)
 #else
     Light L = GetMainLight(TransformWorldToShadowCoord(s.wp), s.wp, half4(1, 1, 1, 1));
 #endif
-    half sh = L.shadowAttenuation, nl = dot(s.N, L.direction), d = saturate((nl + s.wrap) / (1 + s.wrap)); half3 dif = s.alb * (1 - s.metal), F0 = lerp(.04, s.alb, s.metal), rad = L.color * sh;
-    half3 c = dif * (rad * d + TPAmbient(s.N) * s.ao); c += s.trans * rad * pow(saturate(dot(-s.V, normalize(L.direction + s.N * .35))), 3);
+    half sh = L.shadowAttenuation, nl = dot(s.N, L.direction), d = saturate((nl + s.wrap) / (1 + s.wrap)); half3 dif = s.alb * (1 - s.metal), F0 = lerp(.04, s.alb, s.metal), rad = L.color * (sh * tp_sun);
+    half3 c = dif * (rad * d + (TPAmbient(s.N) + TPLamp(s.wp, s.N) * tp_lamp) * s.ao); c += s.trans * rad * pow(saturate(dot(-s.V, normalize(L.direction + s.N * .35))), 3);
     half r = 1 - s.smooth, r2 = max(r * r, .004), nv = saturate(dot(s.N, s.V)); half3 H = normalize(L.direction + s.V); half nh = saturate(dot(s.N, H)), lh = saturate(dot(L.direction, H)), q = nh * nh * (r2 * r2 - 1) + 1.0001;
     c += min(r2 * r2 / (q * q * max(.1, lh * lh) * (r2 * 4 + 2)), 24) * F0 * rad * saturate(nl);
     half fr = pow(1 - nv, 5); half3 F = F0 + (max(s.smooth, F0) - F0) * fr;

@@ -16,7 +16,7 @@ Shader "TP/Water" {
         o.cs = TransformWorldToHClip(TPSink(o.wp));
 #endif
         o.uv = i.uv; o.c = i.c; return o; }
-      half4 frag(V i) : SV_Target { float t = _Time.y * _Flow; half3 n1 = TPUnpack(SAMPLE_TEXTURE2D(_Bump, sampler_Bump, i.uv * .075 + float2(t * .03, t * .09))), n2 = TPUnpack(SAMPLE_TEXTURE2D(_Bump, sampler_Bump, i.uv * .19 + float2(-t * .05, t * .07))); half3 N = normalize(half3((n1.x + n2.x) * .34, 1, (n1.y + n2.y) * .34)); half3 V_ = normalize(_WorldSpaceCameraPos - i.wp);
+      half4 frag(V i) : SV_Target { float t = _Time.y * _Flow; half3 n1 = TPUnpack(SAMPLE_TEXTURE2D(_Bump, sampler_Bump, i.uv * .075 + float2(t * .03, t * .09))), n2 = TPUnpack(SAMPLE_TEXTURE2D(_Bump, sampler_Bump, i.uv * .19 + float2(-t * .05, t * .07))); half rk = lerp(.32, .09, saturate((distance(_WorldSpaceCameraPos, i.wp) - 8) * .016)); /* calmer far away: small ripples would flicker */ half3 N = normalize(half3((n1.x + n2.x) * rk, 1, (n1.y + n2.y) * rk)); half3 V_ = normalize(_WorldSpaceCameraPos - i.wp);
         half fr = .04 + .80 * pow(1 - saturate(dot(N, V_)), 3.2); half d = i.c.r; half3 body = lerp(_Shal.rgb, _Deep.rgb, d); half sh = 1;
 #if !defined(TP_LOW)
         sh = MainLightRealtimeShadow(TransformWorldToShadowCoord(i.wp)); half3 rv = reflect(-V_, N); rv.y = abs(rv.y) + .06; half3 rf = lerp(GlossyEnvironmentReflection(normalize(rv), .10, 1), _TPFogCol.rgb, .35);

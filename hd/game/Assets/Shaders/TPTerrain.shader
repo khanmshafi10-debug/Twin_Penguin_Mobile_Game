@@ -17,13 +17,13 @@ Shader "TP/Terrain" {
       #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
       #pragma multi_compile_fragment _ _SHADOWS_SOFT
       #if defined(TP_LOW)
-      struct V { float4 cs : SV_POSITION; float2 u0 : TEXCOORD0; float2 u1 : TEXCOORD1; float2 u2 : TEXCOORD2; half2 c : TEXCOORD3; half4 lt : TEXCOORD4; half4 amb : TEXCOORD5; half4 fog : TEXCOORD6;
+      struct V { float4 cs : SV_POSITION; float2 u0 : TEXCOORD0; float2 u1 : TEXCOORD1; float2 u2 : TEXCOORD2; half4 c : TEXCOORD3; half4 lt : TEXCOORD4; half4 amb : TEXCOORD5; half4 fog : TEXCOORD6;
 #if defined(TP_LOWSHADOW)
         float3 sc : TEXCOORD7;
 #endif
       };
       V vert(A i) { V o; float3 wp = TransformObjectToWorld(i.p.xyz); half3 N = normalize(TransformObjectToWorldNormal(i.n)), L = _MainLightPosition.xyz; half wrap = _Glint > 0 ? .35 * (1 - i.c.g) : 0;
-        o.u0 = i.uv * _T.x; o.u1 = i.uv * _T.y; o.u2 = (i.uv + float2(0, wp.y)) * _T.z; o.c = i.c.rg; o.amb = half4(TPAmbient(N) * i.c.a, N.y); o.fog = TPFogCorner(wp);
+        o.u0 = i.uv * _T.x; o.u1 = i.uv * _T.y; o.u2 = (i.uv + float2(0, wp.y)) * _T.z; o.c = half4(i.c.rgb, (1 - i.c.b) * i.c.a * i.c.a); o.amb = half4((TPAmbient(N) + TPLamp(wp, N) * .30) * i.c.a, N.y); o.fog = TPFogCorner(wp);
         o.lt = half4(saturate((dot(N, L) + wrap) / (1 + wrap)), dot(L, TransformObjectToWorldDir(float3(1, 0, 0))), dot(L, TransformObjectToWorldDir(float3(0, 0, 1))), 0); // sun strength, and its slant across and along the path for the ground relief
 #if defined(TP_LOWSHADOW)
         o.sc = TransformWorldToShadowCoord(wp).xyz; o.lt.a = TPShadowFar(wp);
@@ -34,12 +34,12 @@ Shader "TP/Terrain" {
         a0.rgb *= _C0.rgb * (.72 + .56 * mac); a1.rgb *= _C1.rgb * (.85 + .3 * mac); a2.rgb *= _C2.rgb * (.58 + .95 * a2.g);
         half hp = dot(a1.rgb, .33), hr = dot(a2.rgb, .33), hg = dot(a0.rgb, .33), wp_ = saturate(i.c.r * 1.6 - .3 + (hp - hg) * .8), wr = saturate(i.c.g * 1.8 - .4 + (hr - .35) * .9), sn = _Snow * smoothstep(.55, .80, i.amb.a + (a2.g - .4) * .4);
         half3 c = lerp(lerp(a0.rgb, a1.rgb, wp_), lerp(a2.rgb, a0.rgb, sn), wr); half snowy = _Glint > 0 ? 1 - wr * (1 - sn) : 0; half gl = _Groom * wp_ * saturate(1 - i.cs.w / 26); half gc = gl > .01 ? cos(i.u0.x * (52.0 / _T.x)) * gl : 0;
-        half3 dir = _MainLightColor.rgb * max(i.lt.x + dot(nt + half2(gc * .42, 0), i.lt.yz) * (1 - wr), 0);
+        half3 dir = _MainLightColor.rgb * (max(i.lt.x + dot(nt + half2(gc * .42, 0), i.lt.yz) * (1 - wr), 0) * i.c.b), glow = _TPGlow.rgb * i.c.a;
 #if defined(TP_LOWSHADOW)
-        dir *= TPShadow(i.sc, i.lt.a); half3 o = c * (dir + i.amb.rgb);
+        dir *= TPShadow(i.sc, i.lt.a); half3 o = c * (dir + i.amb.rgb + glow);
 #else
         // without real shadows: soft blue drifts and groomed lines are painted instead
-        half3 o = c * (dir + i.amb.rgb); o *= lerp(half3(1, 1, 1), half3(.54, .60, .68) * lerp(half3(.44, .58, .82), half3(1, 1, 1), smoothstep(.34, .58, mac)) * (1 - .12 * gl - .12 * gc), snowy);
+        half3 o = c * (dir + i.amb.rgb + glow); o *= lerp(half3(1, 1, 1), half3(.54, .60, .68) * lerp(half3(.44, .58, .82), half3(1, 1, 1), smoothstep(.34, .58, mac)) * (1 - .12 * gl - .12 * gc), snowy);
 #endif
         return half4(TPFogPixel(o, i.fog), 1); }
 #else
@@ -55,8 +55,8 @@ Shader "TP/Terrain" {
         half sn = _Snow * smoothstep(.56, .86, nr.y + (a2.g - .4) * .35 + (mac - .5) * .3); nt = lerp(n0, n1, wp_);
         float gx = i.uv.x * 52.0; half gr = _Groom * wp_ * saturate(1 - dist / 26) ; nt.x += cos(gx) * .42 * gr; nt = normalize(nt); half3 Nw = TPNormal(N, i.wp, i.uv, nt); Nw = normalize(lerp(Nw, nr, wr * (1 - sn * .8)));
         half4 c = lerp(a0, a1, wp_); half4 rk = lerp(a2, half4(a0.rgb, a0.a), sn); c = lerp(c, rk, wr); half snowy = _Glint > 0 ? 1 - wr * (1 - sn) : 0;
-        TPSurf s; s.alb = c.rgb; s.N = Nw; s.V = normalize(_WorldSpaceCameraPos - i.wp); s.wp = i.wp; s.smooth = saturate(c.a * _Smooth); s.metal = 0; s.ao = i.c.a; s.wrap = snowy * .35; s.trans = snowy * half3(.05, .10, .16) * .6; s.emit = 0; half3 o = TPShade(s);
-        if (_Glint > 0) { float3 gp = floor(i.wp * 95); float h = hash31(gp); half3 gn = normalize(half3(frac(h * 91.7), frac(h * 47.3), frac(h * 13.1)) * 2 - 1); half g = pow(saturate(dot(gn, normalize(s.V + _MainLightPosition.xyz))), 220) * step(.72, h) * saturate(1 - dist / 22); o += g * 9 * _Glint * snowy * _MainLightColor.rgb * i.c.a; }
+        TPSurf s; s.alb = c.rgb; s.N = Nw; s.V = normalize(_WorldSpaceCameraPos - i.wp); s.wp = i.wp; s.smooth = saturate(c.a * _Smooth); s.metal = 0; s.ao = i.c.a; s.wrap = snowy * .35; s.trans = snowy * half3(.05, .10, .16) * .6; s.emit = c.rgb * _TPGlow.rgb * ((1 - i.c.b) * i.c.a * i.c.a); tp_sun = i.c.b; tp_lamp = .30; half3 o = TPShade(s);
+        if (_Glint > 0) { float3 gp = floor(i.wp * 95); float h = hash31(gp); half3 gn = normalize(half3(frac(h * 91.7), frac(h * 47.3), frac(h * 13.1)) * 2 - 1); half g = pow(saturate(dot(gn, normalize(s.V + _MainLightPosition.xyz))), 220) * step(.72, h) * saturate(1 - dist / 22); o += g * 9 * _Glint * snowy * _MainLightColor.rgb * i.c.a * i.c.b; }
         return half4(TPFogMix(o, i.wp), 1); }
 #endif
       ENDHLSL }
