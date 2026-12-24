@@ -54,6 +54,15 @@ Unity -batchmode -quit -projectPath hd/game -buildTarget Android -executeMethod 
 
 The file is written to `hd/dist/TwinPenguinRush.apk`. For a Google Play build, add `-aab` and use your own upload key.
 
+## Signing
+
+Android installs an update only when it is signed with the same key as the copy on the phone. Otherwise it says "package conflicts with an existing package". Every public release is therefore signed with one permanent key, which the project owner keeps outside this repository.
+
+- **HD:** pass its settings file with `-key path/to/key.properties`, or set `TWIN_PENGUIN_KEY` to that path.
+- **1.2.2:** put `key.properties` in `android/`. Git ignores it.
+- **Without the key** a build still works. It gets its own app ID (`.hd` or `.dev` at the end) and installs next to the real game. Do not share such a build as a release.
+- For every release, raise `bundleVersion` and `bundleVersionCode` in `hd/game/Assets/Editor/Build.cs`.
+
 ## Run version 1.2.2
 
 You need Flutter 3.47 or newer, the Android SDK, and a phone or emulator.

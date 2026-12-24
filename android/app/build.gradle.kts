@@ -1,8 +1,15 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
+
+// The one permanent key of the game. android/key.properties is private and never goes to GitHub.
+val keyFile = rootProject.file("key.properties")
+val hasReleaseKey = keyFile.exists()
+val releaseKey = Properties().apply { if (hasReleaseKey) keyFile.inputStream().use { load(it) } }
 
 android {
     namespace = "com.twinpenguin.twin_penguin_rush"
@@ -29,11 +36,26 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        if (hasReleaseKey) {
+            create("release") {
+                storeFile = file(releaseKey.getProperty("storeFile"))
+                storePassword = releaseKey.getProperty("storePassword")
+                keyAlias = releaseKey.getProperty("keyAlias")
+                keyPassword = releaseKey.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName(if (hasReleaseKey) "release" else "debug")
+        }
+        // Every computer has its own debug key, and Android refuses to update a copy signed with another key
+        // ("package conflicts with an existing package"). So builds without the permanent key get their own
+        // app id and install next to the real game instead of blocking it.
+        configureEach {
+            if (name != "release" || !hasReleaseKey) applicationIdSuffix = ".dev"
         }
     }
 }
