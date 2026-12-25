@@ -15,7 +15,7 @@ namespace TwinPenguin
         public bool InAir => st == St.Jump; public bool Ghost => dashT > 0 || safeT > 0; public float Body => st == St.Slide || diveT > 0 ? Low : Tall;
         public Runner(int side, Penguin view, Game g) { this.side = side; this.view = view; this.g = g; Reset(); }
         public int Lanes => g.solo ? Course.SoloLanes : 3; public float LaneU(int l) => Course.LaneU(g.solo, side, l);
-        public void Reset() { lane = from = Lanes / 2; u = LaneU(lane); off = 0; uv = h = vy = shieldT = magnetT = dashT = doubleT = safeT = stumbleT = slideT = upBuf = downBuf = diveT = climbT = lean = tilt = 0; laneAge = 9; st = St.Run; armed = release = boosted = false; view.Play("Run", 0); view.Wet(0); }
+        public bool happy; public void Reset() { lane = from = Lanes / 2; u = LaneU(lane); off = 0; uv = h = vy = shieldT = magnetT = dashT = doubleT = safeT = stumbleT = slideT = upBuf = downBuf = diveT = climbT = lean = tilt = 0; laneAge = 9; happy = false; st = St.Run; armed = release = boosted = false; view.Play("Run", 0); view.Wet(0); }
         public void Swipe(Dir d)
         {
             if (st == St.Down) return; lastMove = d; lastMoveAt = Time.time;
@@ -81,7 +81,7 @@ namespace TwinPenguin
         {
             s += off;
             if (slideAnim > 0 && (slideAnim -= dt) <= 0 && st == St.Slide) view.Play("Slide", .1f); if (slideAnim < 0 && (slideAnim += dt) >= 0) { slideAnim = 0; if (st == St.Run) view.Play("Run", .12f); }
-            if (st == St.Run && slideAnim == 0) view.Play(dashT > 0 ? "Dash" : "Run", .15f, Mathf.Clamp(v / 11.5f, .85f, 1.75f));
+            if (g.phase == Game.Phase.Over && st == St.Run && v < 2.5f && slideAnim == 0) view.Play(g.won || happy ? "Cheer" : "Idle", .2f); /* stands still after the run */ else if (st == St.Run && slideAnim == 0) view.Play(dashT > 0 ? "Dash" : "Run", .15f, Mathf.Clamp(v / 11.5f, .85f, 1.75f));
             float yaw = Mathf.Clamp(uv * 2.6f, -26, 26); lean = Mathf.Lerp(lean, Mathf.Clamp(-uv * 1.9f, -20, 20), 1 - Mathf.Exp(-14 * dt)); float pt = st == St.Jump ? Mathf.Clamp(-vy * 1.1f, -11, 14) : st == St.Swim && diveT > 0 ? Mathf.Lerp(16, -16, 1 - diveT / .85f) : st == St.Glide ? 12 + Mathf.Clamp((h - GlideWant) * 14, -24, 24) : 0; tilt = Mathf.Lerp(tilt, pt, 1 - Mathf.Exp(-10 * dt)); if (st == St.Hang) { var c = Course.Chasm(s); tilt = Mathf.Lerp(-26, 26, Mathf.InverseLerp(c.a, c.b, Course.Wrap(s))) * -1; }
             view.transform.SetPositionAndRotation(Course.Pos(s, u, h), Course.Face(s) * Quaternion.Euler(tilt, yaw, lean)); bool blink = safeT > 0 && Mathf.Repeat(safeT * 7, 1) > .5f; view.Flash(blink ? Color.white : dashT > 0 ? new Color(1.2f, .8f, .3f) : Color.white, blink ? .35f : dashT > 0 ? .10f : 0);
         }

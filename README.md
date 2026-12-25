@@ -1,6 +1,6 @@
 # Twin Penguin Rush
 
-A 3D endless runner for Android, with a small open world to explore. Run with one penguin, or with two at once: the left thumb steers the cyan penguin, the right thumb steers the orange one, and one crash ends the run for both.
+A 3D endless runner for Android, with a small open world to explore and friends to play with online. Run with one penguin, or with two at once: the left thumb steers the cyan penguin, the right thumb steers the orange one, and one crash ends the run for both.
 
 **[Download the game](https://twin-penguin-rush.vercel.app)** (free, no account needed)
 
@@ -10,12 +10,14 @@ This repository holds both versions of the game:
 
 | Version | Made with | Android | Source |
 |---|---|---|---|
-| **HD 2.2** | Unity 6, URP, C#, Blender | 8.0 or newer | [`hd/`](hd) |
+| **HD 2.3** | Unity 6, URP, C#, Blender | 8.0 or newer | [`hd/`](hd) |
 | **1.2.2**, the first version | Flutter and three.js | 7.0 or newer | the other folders |
 
-## Features of HD 2.2
+## Features of HD 2.3
 
-- **Penguin Island (new):** a small open world with snow on one side and jungle on the other. Walk, jump, swim, belly slide and fly a glider. There are 9 places, 6 jobs from other penguins, 11 chests, 20 golden fish and a map
+- **Friends online (new):** a private room for up to 4 players with a 5-letter code. Race each other, walk on Penguin Island together, and stay in the room for the next round
+- **Voice chat (new):** in the room, in the race and on the island, everybody at the same time. The microphone is off until you touch the button, and you can mute any friend. Voice goes live through the room server and is not stored
+- **Penguin Island:** a small open world with snow on one side and jungle on the other. Walk, jump, swim, belly slide and fly a glider. There are 9 places, 6 jobs from other penguins, 11 chests, 20 golden fish and a map
 - **One penguin or two:** play a single penguin with one thumb, or both penguins with two
 - **Simple control:** swipe up to jump, down to slide, left or right to change lane
 - **Three maps:** snowy Alpine, Jungle, and Split, with jungle on the left and snow on the right
@@ -23,12 +25,13 @@ This repository holds both versions of the game:
 - **Day, sunset and night,** with checkpoints, laps, rings to fly through and five golden fish to find in every lap
 - **Progress:** 60 levels, a 60-stage Journey, six gear items, quests, chests and a daily gift
 - **Six outfits,** chosen separately for each penguin
-- **Online races** for two friends in a private room with a 5-letter code
 - **Three quality levels,** picked from the phone's chip and memory and adjusted while you play
-- **Works offline.** Only the race with a friend needs internet
+- **Works offline.** Only playing with friends needs internet
 
-| Penguin Island | Penguin Village |
+| Friends on the island | Race for 2 to 4 |
 |---|---|
+| ![Friends on Penguin Island](docs/screenshots/friends-island.jpg) | ![Race with friends](docs/screenshots/friends-race.jpg) |
+| **Penguin Island** | **Penguin Village** |
 | ![Penguin Island from the hilltop](docs/screenshots/penguin-island.jpg) | ![Penguin Village](docs/screenshots/island-village.jpg) |
 | **Old ruins** | **Island map** |
 | ![Old ruins](docs/screenshots/island-ruins.jpg) | ![Island map](docs/screenshots/island-map.jpg) |
@@ -40,12 +43,12 @@ This repository holds both versions of the game:
 | ![Glider jump](docs/screenshots/glider.jpg) | ![Glow caves](docs/screenshots/glow-cave.jpg) |
 | **Avalanche** | **Rope swing** |
 | ![Avalanche](docs/screenshots/avalanche.jpg) | ![Rope swing](docs/screenshots/rope-swing.jpg) |
-| **Journey** | **Race with a friend** |
-| ![Journey](docs/screenshots/journey.jpg) | ![Race with a friend](docs/screenshots/race-with-a-friend.jpg) |
+| **Journey** | **Room and voice chat** |
+| ![Journey](docs/screenshots/journey.jpg) | ![Room with voice chat](docs/screenshots/friends-room.jpg) |
 
 ## How it works
 
-The whole HD game is one Unity app. Three small services stand outside it: the download page, the room relay for online races, and Firebase for the player totals.
+The whole HD game is one Unity app. Three small services stand outside it: the download page, the room server for friends and voice, and Firebase for the player totals.
 
 ![System architecture](docs/diagrams/architecture.png)
 
@@ -95,7 +98,7 @@ Create a Firebase project, turn on Anonymous sign-in and Firestore, and publish 
 | `hd/game/` | Unity project: scripts, shaders, models, textures, sounds |
 | `hd/art/` | Python scripts that made the models in Blender and the sounds |
 | `lib/`, `assets/`, `test/`, `tools/` | Version 1.2.2: Flutter app, three.js engine, tests and scripts |
-| `server/` | Room relay for online races, used by both versions |
+| `server/` | Room server for races, the island and voice, used by both versions. `test_app.py` tests it |
 | `firebase/` | Firestore security rules |
 | `website/` | Download page |
 | `docs/` | Report, proposal, slides, diagrams and screenshots |
@@ -114,7 +117,7 @@ The Blender scripts read raw scans from Poly Haven that are too large to keep he
 - The final HD build has not been measured on a real phone yet. An earlier test build reached 49 frames per second on a Realme C63.
 - In our robot test, the last 48 runs finished without a fall. The robot also finished all island jobs and opened all chests.
 - The 32-bit APK is built from the same code but has not been run on a 32-bit phone yet.
-- The free room relay sleeps after a quiet period, so the first room can take up to a minute to open.
+- The free room server sleeps after a quiet period, so the first room can take up to a minute to open.
 
 ## Credits
 

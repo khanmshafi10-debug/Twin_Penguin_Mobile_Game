@@ -7,7 +7,7 @@ namespace TwinPenguin
     [Serializable] public class SaveData
     {
         public int ver = 1, coins = 600, gems = 15, xp, level = 1, runs, map, dailyStreak, tips, bestCombo; public float best, totalM; public int bestScore; public string dailyDay = "", name = "Explorer"; public int[] gear = { 1, 0, 0, 0, 0, 0 }, outfit = { 0, 0 }, chests = { 1, 0, 0 }, stars = new int[60]; public List<int> owned = new List<int> { 0 }; public List<QuestState> quests = new List<QuestState>(); public int questsDone;
-        public float music = .7f, sfx = 1; public bool vibrate = true; public int quality = -1;
+        public float music = .7f, sfx = 1; public float voice = 1; public bool mic; public string nick = ""; public bool vibrate = true; public int quality = -1;
         /// <summary>One penguin or two, which one runs alone, and the records of that mode.</summary>
         public bool solo; public int one, goldFish, news; public float bestSolo;
         public IsleSave isle = new IsleSave();

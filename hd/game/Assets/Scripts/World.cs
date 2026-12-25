@@ -185,7 +185,7 @@ namespace TwinPenguin
                     foreach (var z in Course.Zones) if (z.kind == Place.Lake && cs + 50 > z.from - 8 && cs < z.to + 8) raws.Add(Water(sd, b, k, new[] { 5.4f, 6.6f, 8, 10, 14, 20, 28, 36, 46 }, Course.WaterY - .12f, z.from - 8, z.to + 8));
                     foreach (var q in Course.Flights) if (cs + 50 > q.a && cs < q.b) raws.Add(Water(sd, b, k, new[] { 0f, 5, 10, 16, 22, 28 }, Course.ValleyY, q.a - 2, q.b + 4));
                 }
-                if (cave) { var b = SideOf(map, one, 0, cs + 25); if (map == MapId.Split && !one) { raws.Add(Cave(Biome.Jungle, 0, 12)); raws.Add(Cave(Biome.Alpine, 12, 24)); } else raws.Add(Cave(b, 0, 24)); }
+                if (cave) { var b = SideOf(map, one, 0, cs + 25); if (map == MapId.Split && !one) { raws.Add(Cave(Biome.Jungle, 0, Course.Arc / 2)); raws.Add(Cave(Biome.Alpine, Course.Arc / 2, Course.Arc)); } else raws.Add(Cave(b, 0, Course.Arc)); }
                 puts.Sort((x, y) => x.p.z.CompareTo(y.p.z)); return new Done { puts = puts, raws = raws };
             }
 
@@ -231,13 +231,13 @@ namespace TwinPenguin
             Raw Cave(Biome b, int k0, int k1)
             {
                 int K = k1 - k0 + 1, R = Course.Chunk + 1; var v = new List<Vector3>(); var nn = new List<Vector3>(); var uv = new List<Vector2>(); var col = new List<Color32>(); var t = new List<int>();
-                Vector2 Wall(float s, int j) => Course.CaveWall(s, Mathf.PI * (j + k0) / 24);
+                Vector2 Wall(float s, int j) => Course.CaveWall(s, Mathf.PI * (j + k0) / Course.Arc);
                 for (int i = 0; i < R; i++)
                 {
                     float s = cs + i, yaw = Course.LocalYaw(c, i), arc = 0; var rt = new Vector3(Mathf.Cos(yaw), 0, -Mathf.Sin(yaw)); float deep = 0; foreach (var q in Course.Caves) deep = Mathf.Max(deep, Mathf.InverseLerp(q.a - .5f, q.a + 5, s) * Mathf.InverseLerp(q.b + .5f, q.b - 5, s));
                     for (int j = 0; j < K; j++)
                     {
-                        var p = Wall(s, j); var q0 = Wall(s, j - 1); var q1 = Wall(s, j + 1); arc = Mathf.PI * (j + k0) / 24 * 7.4f; var d = (q1 - q0).normalized; v.Add(Course.Local(c, i, p.x, p.y)); nn.Add((rt * d.y - Vector3.up * d.x).normalized); uv.Add(new Vector2(arc, s));
+                        var p = Wall(s, j); var q0 = Wall(s, j - 1); var q1 = Wall(s, j + 1); arc = Mathf.PI * (j + k0) / Course.Arc * 7.4f; var d = (q1 - q0).normalized; v.Add(Course.Local(c, i, p.x, p.y)); nn.Add((rt * d.y - Vector3.up * d.x).normalized); uv.Add(new Vector2(arc, s));
                         float g = Course.GlowLight(s, p.x, p.y); col.Add(new Color(0, 1, 1 - deep, .30f + .70f * g));
                     }
                 }
@@ -246,7 +246,7 @@ namespace TwinPenguin
                 foreach (var q in Course.Caves) for (int end = 0; end < 2; end++)
                     {
                         float s = end == 0 ? q.a : q.b, lt = s - cs; if (lt < 0 || lt > 50 || end == 0 && lt == 50 || end == 1 && lt == 0) continue; int at = v.Count; float yaw = Course.LocalYaw(c, lt); var fw = new Vector3(Mathf.Sin(yaw), 0, Mathf.Cos(yaw)) * (end == 0 ? -1 : 1);
-                        for (int r = 0; r < 5; r++) for (int j = 0; j < K; j++) { var p = Wall(s, j); float f = r / 4f, an = Mathf.PI * (j + k0) / 24, big = 1 + f * 1.75f + (r > 0 ? .16f * Course.Noise(s, j * 1.7f + r * 5.3f, 5, 61) : 0); var w = new Vector2(p.x * big, p.y * (1 + (big - 1) * .80f)); v.Add(Course.Local(c, lt, w.x, w.y) + fw * (Mathf.Sin(f * Mathf.PI) * 1.5f - f * f * 2.2f)); nn.Add((fw + Vector3.up * .25f * f).normalized); uv.Add(w); col.Add(new Color(0, 1, r == 0 ? .5f : 1, r == 0 ? .5f : .95f)); }
+                        for (int r = 0; r < 5; r++) for (int j = 0; j < K; j++) { var p = Wall(s, j); float f = r / 4f, an = Mathf.PI * (j + k0) / Course.Arc, big = 1 + f * 1.75f + (r > 0 ? .16f * Course.Noise(s, (j + k0) * 24f / Course.Arc * 1.7f + r * 5.3f, 5, 61) : 0); var w = new Vector2(p.x * big, p.y * (1 + (big - 1) * .80f)); v.Add(Course.Local(c, lt, w.x, w.y) + fw * (Mathf.Sin(f * Mathf.PI) * 1.5f - f * f * 2.2f)); nn.Add((fw + Vector3.up * .25f * f).normalized); uv.Add(w); col.Add(new Color(0, 1, r == 0 ? .5f : 1, r == 0 ? .5f : .95f)); }
                         Quads(at, 5, end == 0);
                     }
                 return new Raw { name = "Cave", v = v.ToArray(), n = nn.ToArray(), uv = uv.ToArray(), c = col.ToArray(), t = t.ToArray(), mat = (int)b };

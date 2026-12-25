@@ -22,7 +22,7 @@ Shader "TP/Prop" {
 #else
     struct V { float4 cs : SV_POSITION; float3 wp : TEXCOORD0; half3 n : TEXCOORD1; float2 uv : TEXCOORD2; half4 c : COLOR; half h : TEXCOORD3; };
 #endif
-    float3 Pos(A i) { float3 w = TransformObjectToWorld(i.p.xyz); if (_Wind > 0) w = TPWindMove(w, i.c.r * _Wind); return w; }
+    float3 Pos(A i) { float3 w = TransformObjectToWorld(i.p.xyz); if (_Trans > 0 && _Cut <= 0) w = TPAside(w); if (_Wind > 0) w = TPWindMove(w, i.c.r * _Wind); return w; }
     ENDHLSL
     Pass { Tags { "LightMode"="UniversalForward" }
       HLSLPROGRAM

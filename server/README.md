@@ -1,5 +1,41 @@
 # Twin Penguin Rush — online room server
 
+There are two versions here:
+
+* **`app.py` (Python)** is the live server. It serves the HD game 2.3 and newer
+  (rooms for up to 4 friends, race or Penguin Island, voice) and still the
+  older games with rooms for two.
+* **`relay.dart`** is the first version. It only knows the old rooms for two.
+
+## Friends rooms (game 2.3 and newer)
+
+One player makes a room and sends the 5-letter code. Up to three friends enter
+it. All stay in the room for as many races and island walks as they like. When
+the host leaves, the next friend becomes the host. A phone that loses its
+connection keeps its seat for 90 seconds and comes back by itself.
+
+The server only hands messages on. It does not simulate the game, write files
+or keep voices. Names and outfits are in memory only while the room is open. Every phone has its own queue, so a
+slow phone never makes the others wait; old positions are replaced by newer ones.
+
+Text messages are JSON. Client to server: `open {name, skin}`,
+`enter {code, name, skin}`, `again {code, id, key}` (come back), `me {name, skin}`,
+`state {s}` (host only), `say {...}` (to all friends), `leave`, `ping {c}`.
+Server to client: `room`, `new`, `me`, `away`, `back`, `gone`, `host`, `state`,
+`say`, `error {why, msg}`, `pong {c, s}`.
+
+Live data is binary. The first byte says what it is (1 = position, 3 = voice).
+The friends get it with the seat number in front.
+
+Test it: `python server/test_app.py` starts the server on a free port and checks
+it with real connections (30 checks). `python server/test_app.py ws://...` checks
+a server that already runs. Needs `fastapi`, `uvicorn` and `websockets`.
+
+**Update the live server before a new game version goes out.** An old server
+does not know the new rooms: the game would only show "Connecting".
+
+## Old rooms for two (game 1.2.2 to 2.2)
+
 `relay.dart` is the server for **Play with a friend**. One player taps
 **CREATE ROOM** and gets a 5-letter code. The friend taps **JOIN ROOM** and types
 the code. The host picks the map and taps **START RACE**. Each phone controls

@@ -76,20 +76,47 @@ namespace TwinPenguin
         /// <summary>Adds a box (or a round post when hz is 0) in the space of an object. y2: height at its far end, for ramps.</summary>
         public static int Add(Vector3 at, float yaw, float size, float lx, float lz, float hx, float hz, float y0, float y1, float y2 = float.NaN)
         {
-            float a = yaw * Mathf.Deg2Rad, s = Mathf.Sin(a), c = Mathf.Cos(a); var q = new Solid { sin = s, cos = c, hx = hx * size, hz = (hz <= 0 ? hx : hz) * size, round = hz <= 0, y0 = at.y + y0 * size, y1 = at.y + y1 * size, y2 = at.y + (float.IsNaN(y2) ? y1 : y2) * size }; var o = q.Out(new Vector2(lx, lz) * size); q.x = at.x + o.x; q.z = at.z + o.y; int id = solids.Count; solids.Add(q); cell ??= new List<int>[CW * CH];
+            float a = yaw * Mathf.Deg2Rad, s = Mathf.Sin(a), c = Mathf.Cos(a); var q = new Solid { sin = s, cos = c, hx = hx * size, hz = (hz <= 0 ? hx : hz) * size, round = hz <= 0, y0 = at.y + y0 * size, y1 = at.y + y1 * size, y2 = at.y + (float.IsNaN(y2) ? y1 : y2) * size }; var o = q.Out(new Vector2(lx, lz) * size); q.x = at.x + o.x; q.z = at.z + o.y; return Keep(q, solids, cell ??= new List<int>[CW * CH]);
+        }
+        static int Keep(Solid q, List<Solid> list, List<int>[] cell)
+        {
+            int id = list.Count; list.Add(q);
             float r = (q.round ? q.hx : Mathf.Sqrt(q.hx * q.hx + q.hz * q.hz)) + .6f; for (int j = Mathf.FloorToInt((q.z - r - Z0) / 8); j <= Mathf.FloorToInt((q.z + r - Z0) / 8); j++) for (int i = Mathf.FloorToInt((q.x - r - X0) / 8); i <= Mathf.FloorToInt((q.x + r - X0) / 8); i++) if (i >= 0 && j >= 0 && i < CW && j < CH) (cell[j * CW + i] ??= new List<int>()).Add(id); return id;
         }
         /// <summary>Moves a solid thing out of the way or back (the temple door).</summary>
         public static void Lift(int id, float y0, float y1) { var s = solids[id]; s.y0 = y0; s.y1 = s.y2 = y1; solids[id] = s; }
+        /// <summary>Shapes only the camera goes around: roofs, banners and tent cloth that hang over free ground, or are larger than what the penguin bumps into.</summary>
+        static readonly List<Solid> skins = new List<Solid>(); static List<int>[] skinCell;
+        static void Skins()
+        {
+            skins.Clear(); skinCell = new List<int>[CW * CH]; void At(float x, float z, float r, float top) { float y = Height(x, z); Keep(new Solid { x = x, z = z, cos = 1, hx = r, hz = r, round = true, y0 = y - .5f, y1 = y + top, y2 = y + top }, skins, skinCell); } foreach (var c in Chests) if ((c - Temple).sqrMagnitude > 25) At(c.x, c.y, .75f, 1.05f); foreach (var f in People) At(f.x, f.z, .42f, 1.45f); foreach (var q in puts)
+            {
+                void Box(float hx, float hz, float y0, float y1, float lx = 0) { float a = q.yaw * Mathf.Deg2Rad, s = Mathf.Sin(a), c = Mathf.Cos(a); Keep(new Solid { x = q.p.x + lx * q.size * c, z = q.p.z - lx * q.size * s, sin = s, cos = c, hx = hx * q.size, hz = (hz <= 0 ? hx : hz) * q.size, round = hz <= 0, y0 = q.p.y + y0 * q.size, y1 = q.p.y + y1 * q.size, y2 = q.p.y + y1 * q.size }, skins, skinCell); }
+                if (q.item.StartsWith("Rock")) { if (q.size > .8f) Box(.50f, 0, -.5f, q.item == "RockC" ? .80f : .44f); }
+                else switch (q.item)
+                    {
+                        case "Boulder": Box(.52f, 0, -.5f, .8f); break; case "Chalet": Box(4.1f, 3.75f, 2.4f, 4.3f); Box(2.6f, 3.75f, 4.2f, 5.3f); Box(1.4f, 3.75f, 5.2f, 6.1f); break; case "Arch": Box(6.9f, .5f, 4.0f, 7.5f); break; case "Parasol": Box(1.9f, 1.8f, 1.5f, 2.1f); Box(1.0f, 1.0f, 2.0f, 2.6f); break;
+                        case "Tent": case "TentGreen": Box(1.35f, 2.0f, -.5f, .8f); Box(.70f, 2.0f, .7f, 2.2f); break; case "RuinWall": Box(2.6f, .45f, -.5f, 1.75f); break; case "RuinArch": Box(6.6f, .8f, 4.7f, 8.4f); Box(1.08f, .8f, -.5f, 4.9f, 5.62f); Box(1.08f, .8f, -.5f, 4.9f, -5.62f); break; case "Mushroom": Box(1.1f, .75f, -.5f, 1.65f); break; case "Crystals": Box(1.1f, .6f, -.5f, 2.2f); break; case "Roots": Box(1.4f, .9f, -.5f, 1.05f); break; case "Pillar": Box(.64f, 0, -.5f, .8f); break;
+                    }
+            }
+        }
+        /// <summary>Is this point in the skin of something? Not when the penguin itself is in it: then there is no better place. deep: only roofs and tents, not thin things the camera can step past.</summary>
+        public static bool Skin(Vector3 p, Vector3 look, bool deep, float m = .3f)
+        {
+            int i0 = Mathf.FloorToInt((p.x - X0) / 8), j0 = Mathf.FloorToInt((p.z - Z0) / 8); if (skinCell == null || i0 < 0 || j0 < 0 || i0 >= CW || j0 >= CH) return false; var c = skinCell[j0 * CW + i0]; if (c == null) return false;
+            foreach (int i in c) { var s = skins[i]; if ((!deep || Mathf.Min(s.hx, s.hz) > 1.2f) && In(s, p, m) && !In(s, look, .02f)) return true; } return false;
+        }
+        static bool In(in Solid s, Vector3 p, float m) { if (p.y < s.y0 - m || p.y > s.y1 + m) return false; var l = s.In(p.x, p.z); return s.round ? l.magnitude < s.hx + m : Mathf.Abs(l.x) < s.hx + m && Mathf.Abs(l.y) < s.hz + m; }
         static void Solids()
         {
+            Skins();
             solids.Clear(); cell = new List<int>[CW * CH]; foreach (var q in puts)
             {
                 void Post(float r, float top, float lx = 0, float lz = 0) => Add(q.p, q.yaw, q.size, lx, lz, r, 0, -1, top); void Box(float hx, float hz, float top, float lx = 0, float lz = 0, float bottom = -1, float top2 = float.NaN) => Add(q.p, q.yaw, q.size, lx, lz, hx, hz, bottom, top, top2); string n = q.item;
                 if (n.StartsWith("Pine")) Post(.30f, 9); else if (n.StartsWith("JTree")) Post(.55f, 9); else if (n.StartsWith("Palm")) Post(.24f, 7); else if (n.StartsWith("Rock") || n == "Boulder") { if (q.size > 1.35f) Post(n == "Boulder" ? .40f : .38f, n == "RockC" ? .62f : n == "Boulder" ? .42f : .33f); }
                 else switch (n)
                     {
-                        case "Chalet": Box(3.0f, 2.7f, 5); break; case "Igloo": Post(1.72f, 1.45f); Box(.82f, .75f, .85f, 0, 1.75f); break; case "Tent": case "TentGreen": Box(1.15f, 1.65f, 1.2f); break; case "Windmill": Post(1.72f, 7); break; case "Lighthouse": Post(3.3f, .7f); Post(2.7f, 14); break; case "Balloon": break;
+                        case "Chalet": Box(3.32f, 2.82f, 5); foreach (int s in new[] { -1, 1 }) foreach (int k in new[] { -1, 1 }) Post(.30f, 3, s * 3.22f, k * 2.75f); /* the ends of the logs */ break; case "Igloo": Post(1.72f, 1.45f); Box(.82f, .75f, .85f, 0, 1.75f); break; case "Tent": case "TentGreen": Box(1.15f, 1.65f, 1.2f); break; case "Windmill": Post(1.72f, 7); break; case "Lighthouse": Post(3.3f, .7f); Post(2.7f, 14); break; case "Balloon": break;
                         case "LanternPost": Post(.14f, 2.8f); break; case "Pillar": Post(.55f, 4.6f); break; case "Statue": Post(.58f, 1.9f); break; case "Ob_Totem": Post(.55f, 2.4f); break; case "Campfire": Post(.72f, .35f); break; case "Ob_Snowman": Post(.52f, 1.9f); break; case "Crystals": Post(.62f, 1.6f); break; case "Mushroom": Post(.30f, 1.1f); break; case "Stump": Post(.52f, .46f); break; case "Sign": Post(.16f, 2); break; case "Bowl": Post(.60f, 1.1f); break; case "Parasol": Post(.10f, 2); break; case "Pylon": Post(.3f, 9); break; case "Roots": break;
                         case "Ob_Log": Box(.80f, .20f, .38f); break; case "Ob_Crate": Box(.50f, .26f, .42f); break; case "Ob_Barrel": Box(.50f, .60f, .5f, 0, 0, -.6f); break; case "Boat": Box(1.45f, .48f, .45f); break; case "Fence": Box(1.95f, .08f, .95f); break; case "RuinWall": Box(2.35f, .42f, 1.62f); break; case "Arch": Post(.55f, 5.5f, 6.3f); Post(.55f, 5.5f, -6.3f); break; case "Bunting": Post(.12f, 5, 6.4f); Post(.12f, 5, -6.4f); break; case "RuinArch": Post(1.0f, 8, 5.6f); Post(1.0f, 8, -5.6f); break;
                         case "Bridge": Box(1.56f, 2.02f, 0, 0, 0, -.32f); Box(.07f, 2.02f, 1.0f, 1.47f, 0, -.3f); Box(.07f, 2.02f, 1.0f, -1.47f, 0, -.3f); break;
@@ -116,11 +143,11 @@ namespace TwinPenguin
         }
         /// <summary>For the camera: is this point inside something big?</summary>
         /// <summary>How far behind the penguin stands the first thin thing (a trunk, a post) that would hide it? 0 = nothing.</summary>
-        public static float Thin(Vector3 look, Vector3 back, float far) { for (float d = .8f; d < far; d += .3f) { var p = look + back * d; foreach (int i in Cell(p.x, p.z)) { var s = solids[i]; if (s.hx >= 1.2f || s.hz >= 1.2f || p.y < s.y0 || p.y > Mathf.Max(s.y1, s.y2)) continue; var l = s.In(p.x, p.z); if (s.round ? l.magnitude < s.hx + .12f : Mathf.Abs(l.x) < s.hx + .12f && Mathf.Abs(l.y) < s.hz + .12f) return d; } } return 0; }
+        public static float Thin(Vector3 look, Vector3 back, float far) { for (float d = .8f; d < far; d += .3f) { var p = look + back * d; if (d > 1.7f && Skin(p, look, false, .12f)) return d; foreach (int i in Cell(p.x, p.z)) { var s = solids[i]; if (s.hx >= 1.2f || s.hz >= 1.2f || p.y < s.y0 || p.y > Mathf.Max(s.y1, s.y2)) continue; var l = s.In(p.x, p.z); if (s.round ? l.magnitude < s.hx + .12f : Mathf.Abs(l.x) < s.hx + .12f && Mathf.Abs(l.y) < s.hz + .12f) return d; } } return 0; }
         /// <summary>Is something solid, big or small, on the line between two points? For the tests.</summary>
         public static string Between(Vector3 a, Vector3 b) { for (int n = 0; n <= 30; n++) { var p = Vector3.Lerp(a, b, n / 30f); if (p.y < Height(p.x, p.z)) return "behind the ground"; foreach (int i in Cell(p.x, p.z)) { var s = solids[i]; var l = s.In(p.x, p.z); if ((s.round ? l.magnitude < s.hx : Mathf.Abs(l.x) < s.hx && Mathf.Abs(l.y) < s.hz) && p.y > s.y0 && p.y < s.Top(l)) return $"behind a thing of {s.hx * 2:0.0} x {(s.round ? s.hx : s.hz) * 2:0.0} m, {s.y1 - s.y0:0.0} high"; } } return null; }
         /// <summary>Is this point in or right next to a small thing: a post, a trunk, a lamp? The camera steps past those.</summary>
         public static bool Touch(Vector3 p, float m) { foreach (int i in Cell(p.x, p.z)) { var s = solids[i]; if (s.hx >= 1.2f || s.hz >= 1.2f || p.y < s.y0 - m || p.y > Mathf.Max(s.y1, s.y2) + m * 2) continue; var l = s.In(p.x, p.z); if (s.round ? l.magnitude < s.hx + m : Mathf.Abs(l.x) < s.hx + m && Mathf.Abs(l.y) < s.hz + m) return true; } return false; }
-        public static bool Inside(Vector3 p) { if (p.y < Height(p.x, p.z) + .25f) return true; foreach (int i in Cell(p.x, p.z)) { var s = solids[i]; if (s.hx < 1.2f && s.hz < 1.2f || p.y < s.y0 - .2f || p.y > Mathf.Max(s.y1, s.y2) + .2f) continue; var l = s.In(p.x, p.z); if (s.round ? l.magnitude < s.hx + .3f : Mathf.Abs(l.x) < s.hx + .3f && Mathf.Abs(l.y) < s.hz + .3f) return true; } return false; }
+        public static bool Inside(Vector3 p, float m = .3f) { if (p.y < Height(p.x, p.z) + .25f) return true; foreach (int i in Cell(p.x, p.z)) { var s = solids[i]; if (s.hx < 1.2f && s.hz < 1.2f || p.y < s.y0 - Mathf.Min(.2f, m) || p.y > Mathf.Max(s.y1, s.y2) + Mathf.Min(.2f, m)) continue; var l = s.In(p.x, p.z); if (s.round ? l.magnitude < s.hx + m : Mathf.Abs(l.x) < s.hx + m && Mathf.Abs(l.y) < s.hz + m) return true; } return false; }
     }
 }

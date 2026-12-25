@@ -157,13 +157,15 @@ namespace TwinPenguin
                 float mid = 9 * Noise(s, 0, 50, 41), d = Mathf.Abs(u - mid), floor = Mathf.Lerp(-32, -27, Mathf.SmoothStep(0, 1, (d - 8) / 7)) + Noise(s, u, 10, 7) * 1.4f + 17 * Mathf.SmoothStep(0, 1, (a - 26) / 46); h = Mathf.Lerp(h, floor, ch);
             }
             foreach (var c in Rivers) { if (!c.Has(s, 8, 8)) continue; float rv = Win(s, c.a + 1.5f, c.b - 1.5f, 5); if (rv > 0) { float wd = Mathf.SmoothStep(1, 0, (a - 9.5f) / 4.5f); h = Mathf.Lerp(h, -2.6f + Noise(s, u, 5, 9) * .35f, rv * wd); } }
+            // valleys end in hills far out on both sides, so nobody sees where the ground stops
+            if (a > 78) h = Mathf.Max(h, Mathf.Lerp(h, 15 + 6 * Noise(s, u, 25, 77), Mathf.SmoothStep(0, 1, (a - 78) / 62)));
             return h;
         }
 
         // ---------------------------------------------------------------- cave shape
-        public const float CaveW = 7.7f, CaveH = 7.1f; public const int Glows = 6;
+        public const float CaveW = 7.7f, CaveH = 7.1f; public const int Arc = 44, Glows = 6;
         /// <summary>Cave wall at angle a (0 left, pi right).</summary>
-        public static Vector2 CaveWall(float s, float a) { float r = 1 + .085f * Noise(s, a * 5 + 40, 6.25f, 51) + .035f * Noise(s, a * 9 + 90, 2.5f, 52); return new Vector2(-Mathf.Cos(a) * CaveW * r, Mathf.Sin(a) * CaveH * r - .35f); }
+        public static Vector2 CaveWall(float s, float a) { float r = 1 + .085f * Noise(s, a * 5 + 40, 6.25f, 51) + .045f * Noise(s, a * 9 + 90, 2.5f, 52) + .042f * Noise(s, a * 20 + 170, 2.5f, 53); return new Vector2(-Mathf.Cos(a) * CaveW * r, Mathf.Sin(a) * CaveH * r - .35f); }
         public static float CaveRoof(float u) => CaveH * Mathf.Sqrt(Mathf.Max(0, 1 - u * u / (CaveW * CaveW))) - .3f;
         /// <summary>Glowing crystal or mushroom number i of piece c: metres from the piece start and side.</summary>
         public static void Glow(int c, int i, out float t, out float u) { t = 4.2f + i * (Chunk / (float)Glows); u = ((c * Glows + i) % 2 == 0 ? -1 : 1) * 6.3f; }

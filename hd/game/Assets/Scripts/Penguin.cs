@@ -24,11 +24,12 @@ namespace TwinPenguin
         }
         static bool Loops(string n) => n.EndsWith("Run") || n.EndsWith("Idle") || n.EndsWith("Slide") || n.EndsWith("Hang") || n.EndsWith("Swim") || n.EndsWith("Cheer") || n.EndsWith("Fall") || n.EndsWith("Dash");
         string Clip(string n) { if (anim.GetClip(n)) return n; foreach (AnimationState s in anim) if (s.name.EndsWith("|" + n) || s.name.EndsWith("_" + n)) return s.name; return null; }
-        public void Scarf(Color c) => wool.SetColor("_Color", c);
+        /// <summary>marked: wears the scarf with every outfit, so friends in a room are easy to tell apart.</summary>
+        public void Scarf(Color c, bool mark = false) { wool.SetColor("_Color", c); if (mark == marked) return; marked = mark; Wear(outfit); } bool marked;
         public void Quality(int q) { furLayers = q == 0 ? 0 : q == 1 ? 4 : 8; lod = q == 0; Wear(outfit); }
         public void Wear(int o)
         {
-            outfit = o; bool S(string n) => (n == "Scarf" && (o == 1 || o == 3)) || (n == "Shades" && o == 2) || ((n == "Hat" || n == "Pack") && o == 3) || ((n == "Crown" || n == "Cape") && o == 4);
+            outfit = o; bool S(string n) => (n == "Scarf" && (o == 1 || o == 3 || marked && o != 4)) || (n == "Shades" && o == 2) || ((n == "Hat" || n == "Pack") && o == 3) || ((n == "Crown" || n == "Cape") && o == 4);
             foreach (var kv in part) { bool l1 = kv.Key.EndsWith("_LOD1"); string n = l1 ? kv.Key.Substring(0, kv.Key.Length - 5) : kv.Key; bool on = l1 == lod && (n == "Penguin" || S(n)); kv.Value.gameObject.SetActive(on); if (!on) continue; if (n == "Penguin") { var l = new List<Material> { skin, body }; int step = furLayers > 0 ? 8 / furLayers : 0; for (int i = 0; i < furLayers; i++) l.Add(fur[(i + 1) * step - 1]); kv.Value.sharedMaterials = l.ToArray(); } else { var ms = new Material[kv.Value.sharedMesh.subMeshCount]; for (int i = 0; i < ms.Length; i++) ms[i] = n == "Scarf" ? wool : gear; kv.Value.sharedMaterials = ms; } }
             foreach (var m in All()) m.SetFloat("_Aurora", o == 5 ? 1 : 0);
         }

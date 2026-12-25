@@ -116,6 +116,8 @@ namespace TwinPenguin
         }
         /// <summary>A rolling ball from behind during an avalanche.</summary>
         public Ob Chaser(int sd, int lane, float s, float vel) { var b = Side(sd, s); bool al = b == Biome.Alpine; var o = Make(al ? "Snowball" : "Boulder", b, sd, lane, s, Need.Block, al ? .98f : 1.8f, .6f); o.ball = o.chase = true; o.vel = vel; o.hi = 1.5f; o.y = al ? .74f : 0; return o; }
+        /// <summary>For the picture after a run: nothing floats or stands between the penguin and the camera.</summary>
+        public void Front(float s, bool all) { picks.RemoveAll(p => Mathf.Abs(p.s - s) < 10); for (int i = obs.Count - 1; i >= 0; i--) if (obs[i].s > s + (all ? -2.5f : 1.4f) && obs[i].s < s + 9) { Free(obs[i]); obs.RemoveAt(i); } }
         public void ClearAhead(float s, float len) { for (int i = obs.Count - 1; i >= 0; i--) if (obs[i].s > s - 6 && obs[i].s < s + len) { Free(obs[i]); obs.RemoveAt(i); } }
         public void Remove(Ob o) { Free(o); obs.Remove(o); }
         /// <summary>Rolling balls move in the same small steps as the penguins, so hits are exact on slow phones too. A ball that comes towards the penguin always meets it at its own row.</summary>
@@ -136,8 +138,8 @@ namespace TwinPenguin
         {
             System.Array.Clear(pn, 0, pn.Length); float t = Time.time; foreach (var p in picks)
             {
-                if (p.dead || p.s > s + 130 || pn[p.kind] >= PickMax[p.kind]) continue; bool coin = p.kind == 0, ring = p.kind == Pick.Ring; float bob = coin || ring ? 0 : Mathf.Sin(t * 2.6f + p.s) * .08f, turn = coin ? t * 170 + p.s * 24 : ring ? 0 : p.kind == Pick.Fish ? 90 + Mathf.Sin(t * 2.2f) * 50 : p.kind == Pick.Double ? Mathf.Sin(t * 2) * 40 : t * 110;
-                pm[p.kind][pn[p.kind]++] = Matrix4x4.TRS(Course.Pos(p.s, p.u, p.h + bob), Course.Face(p.s) * Quaternion.Euler(0, turn, ring ? t * 60 : 0), Vector3.one * (PickSize[p.kind] * (ring ? 1 + Mathf.Sin(t * 4 + p.s) * .04f : 1)));
+                if (p.dead || p.s > s + 130 || pn[p.kind] >= PickMax[p.kind]) continue; float gone = Mathf.Clamp01((p.s - s + 3.6f) / 2); /* what was missed shrinks away before it fills the camera */ if (gone <= 0) continue; bool coin = p.kind == 0, ring = p.kind == Pick.Ring; float bob = coin || ring ? 0 : Mathf.Sin(t * 2.6f + p.s) * .08f, turn = coin ? t * 170 + p.s * 24 : ring ? 0 : p.kind == Pick.Fish ? 90 + Mathf.Sin(t * 2.2f) * 50 : p.kind == Pick.Double ? Mathf.Sin(t * 2) * 40 : t * 110;
+                pm[p.kind][pn[p.kind]++] = Matrix4x4.TRS(Course.Pos(p.s, p.u, p.h + bob), Course.Face(p.s) * Quaternion.Euler(0, turn, ring ? t * 60 : 0), Vector3.one * (PickSize[p.kind] * gone * (ring ? 1 + Mathf.Sin(t * 4 + p.s) * .04f : 1)));
             }
             for (int k = 0; k < Pick.Kinds; k++) if (pn[k] > 0) { var it = Kit.I.Get(PickKit[k]); for (int m = 0; m < it.near.subMeshCount; m++) Graphics.RenderMeshInstanced(new RenderParams(it.nearJungle[m]) { worldBounds = new Bounds(Vector3.zero, Vector3.one * 100000), receiveShadows = true, shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On }, it.near, m, pm[k], pn[k]); }
         }

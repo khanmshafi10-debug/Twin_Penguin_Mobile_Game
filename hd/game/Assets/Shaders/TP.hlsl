@@ -55,6 +55,14 @@ half TPClose(float3 wp)
     if (_TPFar < 1000) return 1; float3 a = wp - _WorldSpaceCameraPos, h = _TPHero.xyz - _WorldSpaceCameraPos; float far = max(length(h), .01); h /= far; float t = dot(a, h);
     return min(smoothstep(.8, 3.4, length(a)), max(smoothstep(.40, 1.30, length(a - h * t)), smoothstep(far - 1.0, far - .3, t)));
 }
+// ferns are solid leaves without cut-out: a whole plant shrinks into the ground when the camera comes into it, or when it stands between camera and penguin. Per corner, so it costs no pixels
+float3 TPAside(float3 w)
+{
+    if (_TPFar < 1000) return w; float3 o = float3(UNITY_MATRIX_M._m03, UNITY_MATRIX_M._m13, UNITY_MATRIX_M._m23); float r = length(float3(UNITY_MATRIX_M._m01, UNITY_MATRIX_M._m11, UNITY_MATRIX_M._m21));
+    float3 a = o + float3(0, .17 * r, 0) - _WorldSpaceCameraPos, h = _TPHero.xyz - _WorldSpaceCameraPos; float far = max(length(h), .01); h /= far; float t = dot(a, h);
+    float side = max(smoothstep(.25 * r, .55 * r + .2, length(a - h * t)), max(smoothstep(far - .9, far - .3, t), step(t, 0)));
+    return lerp(o, w, min(smoothstep(.40 * r + .15, .75 * r + .9, length(a)), side));
+}
 void TPFade(float4 cs, float3 wp) { float l = distance(wp, _WorldSpaceCameraPos); if (l < 400) clip(1 - smoothstep(_TPFar - 70, _TPFar - 4, l) - frac(52.9829189 * frac(dot(cs.xy, float2(.06711056, .00583715)))) - .002); }
 #if defined(TP_LOW)
 // Weak phones: light, fog and the far edge are worked out per corner, the pixel only mixes textures. No clip(), so hidden pixels are never shaded.
