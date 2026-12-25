@@ -4,7 +4,7 @@ namespace TwinPenguin
     /// <summary>One run from start to results: speed, collisions, score, power-ups, checkpoints, avalanche, revive. Plays with two penguins or with one (solo).</summary>
     public class Game : MonoBehaviour
     {
-        public enum Phase { Menu, Intro, Play, Fallen, Over }
+        public enum Phase { Menu, Intro, Play, Fallen, Over, Island }
         public static Game I; public World world; public Atmosphere atmos; public Spawner spawner; public CamRig cam; public Fx fx; public Runner[] run = new Runner[2]; public Penguin[] pen = new Penguin[2]; public Phase phase = Phase.Menu; public bool paused; public MapId map; public int stage = -1;
         public float S, V, Dist, Score, comboT, time; public int coins, gems, combo, bestCombo, revives, near, twins, laps, fish, fishAll, rings, jumps; public bool clean, newBest, won; public string fallWhy = ""; public Bot bot; float s0, t0, speedMul = 1; bool windUsed; int zone = -1, hour0, k0;
         /// <summary>Playing with one penguin: which one (0 blue, 1 orange), and the penguins that take part in this run.</summary>
@@ -19,12 +19,20 @@ namespace TwinPenguin
             I = this; Course.Init(); world = new GameObject("World").AddComponent<World>(); atmos = new GameObject("Atmosphere").AddComponent<Atmosphere>(); fx = new GameObject("Fx").AddComponent<Fx>(); fx.Init(); cam = new GameObject("Camera").AddComponent<CamRig>(); cam.Init(this); var ob = new GameObject("Obstacles").transform; spawner = new Spawner(ob, world);
             for (int i = 0; i < 2; i++) { pen[i] = Penguin.Create(i, Rpg.D.outfit[i]); run[i] = new Runner(i, pen[i], this); } Mode(Rpg.D.solo, Rpg.D.one); Quality(quality); LoadMap((MapId)Rpg.D.map); Home();
         }
-        public void Quality(int q) { Perf.Apply(q); world.SetQuality(q); foreach (var p in pen) p.Quality(q); fx.SetQuality(q); cam.SetQuality(q); }
+        public void Quality(int q) { Perf.Apply(q); world.SetQuality(q); foreach (var p in pen) p.Quality(q); fx.SetQuality(q); cam.SetQuality(q); if (isle) { isle.Quality(q); if (isle.On) Shader.SetGlobalFloat("_TPFar", 5000); } }
         void Mode(bool alone, int who) { solo = alone; one = Mathf.Clamp(who, 0, 1); act = solo ? new[] { run[one] } : new[] { run[0], run[1] }; for (int i = 0; i < 2; i++) if (pen[i].gameObject.activeSelf != Active(i)) pen[i].gameObject.SetActive(Active(i)); }
         public void LoadMap(MapId m) { if (built && map == m && (m != MapId.Split || builtSolo == solo)) return; map = m; builtSolo = solo; world.Build(m, solo); fx.Clear(); built = true; Sky(true); } bool built, builtSolo;
+        // ------------------------------------------------------------ the open island
+        /// <summary>Penguin Island, made the first time somebody goes there. fromIsle: this run was started at a gate on the island.</summary>
+        public Isle isle; public bool fromIsle; public void Say(string a, string b, int kind) => Toast?.Invoke(a, b, kind);
+        public void Explore()
+        {
+            CancelInvoke(); if (!isle) { isle = new GameObject("Penguin Island").AddComponent<Isle>(); isle.Init(this); } paused = false; Time.timeScale = 1; V = 0; Mode(Rpg.D.solo, Rpg.D.one); spawner.Reset(1, 1e6f, solo, one); fx.Clear(); world.Show(false); phase = Phase.Island; fromIsle = false; for (int i = 0; i < 2; i++) { run[i].Reset(); pen[i].Wear(Rpg.D.outfit[i]); pen[i].Flash(Color.white, 0); } int lead = solo ? one : 0; isle.Enter(pen[lead], solo ? null : pen[1 - lead], Perf.Level); Sfx.Music(0);
+        }
+        void OffIsle() { if (!isle || !isle.On) return; isle.Leave(); world.Show(true); }
         public void Home()
         {
-            phase = Phase.Menu; paused = false; Time.timeScale = 1; Mode(Rpg.D.solo, Rpg.D.one); LoadMap(map); Course.Restart(Course.N - 2); S = Course.Len + 21; world.Moved(); V = 0; /* one lap in, so there is scenery behind the penguins too */ spawner.Reset(1, 1e6f, solo, one);
+            OffIsle(); fromIsle = false; phase = Phase.Menu; paused = false; Time.timeScale = 1; Mode(Rpg.D.solo, Rpg.D.one); LoadMap(map); Course.Restart(Course.N - 2); S = Course.Len + 21; world.Moved(); V = 0; /* one lap in, so there is scenery behind the penguins too */ spawner.Reset(1, 1e6f, solo, one);
             for (int i = 0; i < 2; i++) { run[i].Reset(); pen[i].Wear(Rpg.D.outfit[i]); pen[i].ResetSprings(); } Pose(); Sky(true); cam.Menu(); fx.Clear(); Sfx.Music(0);
         }
         /// <summary>Penguins wait for the menu: side by side, or one alone.</summary>
@@ -34,7 +42,7 @@ namespace TwinPenguin
 
         public void Begin(MapId m, int stageNo = -1, int seed = 0, bool race = false)
         {
-            stage = stageNo; Mode(!race && Rpg.D.solo, Rpg.D.one); LoadMap(m); float at = TestFrom >= 0 ? TestFrom : stage >= 0 ? Rpg.GetStage(stage).start : 0; int c = Course.N + Mathf.FloorToInt(at / Course.Chunk); Course.Restart(c - 2); world.Moved(); s0 = S = Course.Len + at + 6;
+            bool gate = phase == Phase.Island; OffIsle(); fromIsle = gate || fromIsle && phase == Phase.Over; stage = stageNo; Mode(!race && Rpg.D.solo, Rpg.D.one); LoadMap(m); float at = TestFrom >= 0 ? TestFrom : stage >= 0 ? Rpg.GetStage(stage).start : 0; int c = Course.N + Mathf.FloorToInt(at / Course.Chunk); Course.Restart(c - 2); world.Moved(); s0 = S = Course.Len + at + 6;
             paused = false; Time.timeScale = 1; Dist = Score = comboT = time = 0; coins = gems = combo = bestCombo = revives = near = twins = laps = fish = fishAll = rings = jumps = 0; clean = true; newBest = won = windUsed = false; speedMul = 1; V = StartSpeed; prize = new Prize(); phase = Phase.Intro; t0 = hold = 0; nextStorm = 420; storm = 0; warn.Clear(); hint = 0; zone = -1; k0 = Night(S); hour0 = TestHour >= 0 ? TestHour : race ? 0 : stage >= 0 ? stage % 3 : Rpg.D.runs % 3;
             online = race; raceWon = false; spawner.speedAt = SpeedFor; spawner.fish = stage < 0 && !race; spawner.Reset(seed != 0 ? seed : UnityEngine.Random.Range(1, 1 << 30), S, solo, one); fx.Clear(); for (int i = 0; i < 2; i++) { run[i].Reset(); pen[i].Wear(Rpg.D.outfit[i]); pen[i].ResetSprings(); if (Active(i) && Rpg.D.outfit[i] == 4) run[i].shieldT = 60; } Sky(true); cam.Intro(); Rpg.RunStarted(); Rpg.D.runs++; Sfx.Music(1); Sfx.Play("go", .8f);
         }
@@ -47,7 +55,7 @@ namespace TwinPenguin
 
         void Update()
         {
-            float dt = Mathf.Min(Time.deltaTime, .05f); world.Look(phase == Phase.Menu || phase == Phase.Intro ? cam.transform.forward : Vector3.zero); if (phase == Phase.Menu) { world.Tick(S, cam.transform.position); spawner.Tick(0, S, 0, cam.transform.position); return; }
+            float dt = Mathf.Min(Time.deltaTime, .05f); if (phase == Phase.Island) { if (paused || dt <= 0) isle.Draw(); else { isle.Tick(dt); fx.Pieces(); } return; } world.Look(phase == Phase.Menu || phase == Phase.Intro ? cam.transform.forward : Vector3.zero); if (phase == Phase.Menu) { world.Tick(S, cam.transform.position); spawner.Tick(0, S, 0, cam.transform.position); return; }
             if (paused || dt <= 0) { world.Tick(S, cam.transform.position); spawner.Tick(0, S, V, cam.transform.position); return; }
             int n = Mathf.CeilToInt(dt / .0125f); for (int i = 0; i < n && phase != Phase.Over; i++) Step(dt / n); if (phase == Phase.Over) { V = Mathf.MoveTowards(V, 0, dt * 20); spawner.Roll(dt, S); } foreach (var r in act) r.Show(dt, S, V); Sky(false); spawner.Tick(dt, S, V, cam.transform.position); world.Tick(S, cam.transform.position); fx.Tick(dt); if (S > Course.Base * Course.Chunk + 2200) Rebase();
         }
@@ -98,7 +106,7 @@ namespace TwinPenguin
         public void Did(Rpg.Q q) { if (q == Rpg.Q.Ramp) jumps++; Rpg.Track(q, 1); }
         public void Moved(Runner r, Dir d) { if (online || solo) return; var o = run[1 - r.side]; if (phase == Phase.Play && Time.time - o.lastMoveAt < .14f && o.lastMove == d && Time.time - twinAt > .5f) { twinAt = Time.time; twins++; Rpg.Track(Rpg.Q.Twin, 1); Bonus(r, "Twin move", 45); Sfx.Play("twin", .5f); } } float twinAt;
         /// <summary>One swipe. Playing alone, both halves of the screen move the same penguin.</summary>
-        public void Input(int side, Dir d) { if (paused || phase == Phase.Menu || phase == Phase.Over || phase == Phase.Fallen) return; var r = run[solo ? one : online ? me : side]; r.Swipe(d); if (d == Dir.Up || d == Dir.Down) Moved(r, d); }
+        public void Input(int side, Dir d) { if (paused || phase == Phase.Menu || phase == Phase.Island || phase == Phase.Over || phase == Phase.Fallen) return; var r = run[solo ? one : online ? me : side]; r.Swipe(d); if (d == Dir.Up || d == Dir.Down) Moved(r, d); }
         void Take(float dt)
         {
             foreach (var p in spawner.picks)

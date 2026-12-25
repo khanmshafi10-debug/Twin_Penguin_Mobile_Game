@@ -15,6 +15,9 @@ namespace TwinPenguin
         public static bool NoProps, NoLeaves; public int View = 6; public float NearDist = 46;
         public void Ground(bool on) { if (root) foreach (var r in root.GetComponentsInChildren<Renderer>(true)) r.forceRenderingOff = !on; if (peaks) peaks.GetComponent<Renderer>().forceRenderingOff = !on; }
 
+        /// <summary>Hides the whole course while the penguins are on the island, and brings it back.</summary>
+        public void Show(bool on) { if (root) root.gameObject.SetActive(on); if (peaks) peaks.gameObject.SetActive(on); if (on) { Shader.SetGlobalFloat("_TPFar", View * Course.Chunk); Moved(); } }
+
         /// <summary>Snow or jungle at this place. Split map: two penguins have one world each; one penguin alone runs through both, changing inside the caves.</summary>
         public static Biome SideOf(MapId map, bool one, float u, float s)
         {

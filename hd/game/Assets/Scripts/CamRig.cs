@@ -13,7 +13,7 @@ namespace TwinPenguin
         public void Shake(float a) => shake = Mathf.Max(shake, a); public void Bump(float a) => bumpV -= a * 9;
         void LateUpdate()
         {
-            float dt = Mathf.Min(Time.deltaTime, .05f), ut = Mathf.Min(Time.unscaledDeltaTime, .05f); if (!g || g.world == null) return; t += ut; float S = g.S; Vector3 p; Quaternion r; float f = 56; var face = Course.Face(S);
+            float dt = Mathf.Min(Time.deltaTime, .05f), ut = Mathf.Min(Time.unscaledDeltaTime, .05f); if (!g || g.world == null || g.phase == Game.Phase.Island) return; /* the island moves the camera itself */ t += ut; float S = g.S; Vector3 p; Quaternion r; float f = 56; var face = Course.Face(S);
             float au = 0, ah = 0; bool dash = false; foreach (var a in g.act) { au += a.u / g.act.Length; ah += (a.h > 0 ? a.h : Mathf.Max(a.h, -1.1f) * 2.1f) / g.act.Length; /* swimming: the camera comes down too */ dash |= a.dashT > 0; } bool solo = g.solo; float ch = Course.Air(S); /* alone: closer, and the camera goes along with the penguin */ x = Mathf.Lerp(x, au * (solo ? .68f : .35f), 1 - Mathf.Exp(-6 * dt)); y = Mathf.Lerp(y, ah * .32f + ch * .9f, 1 - Mathf.Exp(-5 * dt)); bumpV += (-bump * 160 - bumpV * 17) * dt; bump += bumpV * dt;
             Vector3 fp = Course.Pos(S - (solo ? 4.5f : 4.9f) - ch * 1.6f, x, (solo ? 2.8f : 3.05f) + y + bump), ft = Course.Pos(S + 8.5f, x * (solo ? .74f : .55f), .95f + y * .75f + bump * .6f); float sp = Mathf.InverseLerp(11, 30, g.V);
             switch (mode)

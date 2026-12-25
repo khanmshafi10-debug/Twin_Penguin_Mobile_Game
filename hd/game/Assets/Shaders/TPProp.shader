@@ -51,13 +51,13 @@ Shader "TP/Prop" {
         o.lt.xy *= .82; // leaves shade each other
 #endif
         half3 tint = _Color.rgb * lerp(half3(1, 1, 1), lerp(half3(.62, .78, .62), half3(1.35, 1.18, .72), o.k.z * .7 + o.k.y * .3), _Hue); half lo = .40 - max(0, _Snow - 1), sv = (N.y - .15 + (o.k.x - .6) * .25 - lo) / (.72 - lo); half3 li = _MainLightColor.rgb * o.lt.x + o.amb.rgb;
-        half snowy = saturate(_Snow) * lerp(.55, 1, o.k.y); o.lt = half4(tint * (li + _MainLightColor.rgb * o.lt.y * half3(1.1, 1.25, .5)), sv); o.amb = half4(half3(.84, .88, .94) * li, snowy);
+        half snowy = saturate(_Snow) * lerp(.55, 1, o.k.y); o.lt = half4(tint * (li + _MainLightColor.rgb * o.lt.y * half3(1.1, 1.25, .5)), sv); o.amb = half4(half3(.84, .88, .94) * li, snowy); o.k.x = TPClose(wp);
 #endif
         o.cs = TransformWorldToHClip(TPSink(wp)); return o; }
       half4 frag(V i) : SV_Target {
         half4 a = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv);
 #if defined(TP_CUTOUT)
-        clip(a.a - _Cut); half sn = saturate(i.lt.w + a.g * 1.4) * i.amb.w * saturate(dot(a.rgb, half3(1.66, 2.77, 1.11)));
+        clip(a.a * i.k.x - _Cut); half sn = saturate(i.lt.w + a.g * 1.4) * i.amb.w * saturate(dot(a.rgb, half3(1.66, 2.77, 1.11)));
         return half4(TPFogPixel(lerp(a.rgb * i.lt.rgb, i.amb.rgb, sn), i.fog), 1); }
 #else
         half ny = i.k.w; half3 alb = a.rgb * _Color.rgb; alb *= lerp(half3(1, 1, 1), lerp(half3(.62, .78, .62), half3(1.35, 1.18, .72), i.k.z * .7 + i.k.y * .3), _Hue);
@@ -79,7 +79,7 @@ Shader "TP/Prop" {
       half4 frag(V i, FRONT_FACE_TYPE ff : FRONT_FACE_SEMANTIC) : SV_Target {
         TPFade(i.cs, i.wp); half4 a = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv);
 #if defined(TP_CUTOUT)
-        clip(a.a - _Cut); a.a = .28;
+        clip(a.a * TPClose(i.wp) - _Cut); a.a = .28;
 #endif
         half3 N = normalize(i.n); half3 G = N; half3 V_ = normalize(_WorldSpaceCameraPos - i.wp);
 #if !defined(TP_CUTOUT)
@@ -115,10 +115,10 @@ Shader "TP/Prop" {
       HLSLPROGRAM
       #pragma vertex vs
       #pragma fragment fs
-      struct S { float4 cs : SV_POSITION; float2 uv : TEXCOORD0; }; S vs(A i) { S o; UNITY_SETUP_INSTANCE_ID(i); o.cs = TransformWorldToHClip(Pos(i)); o.uv = i.uv * _Tile; return o; }
+      struct S { float4 cs : SV_POSITION; float2 uv : TEXCOORD0; float3 wp : TEXCOORD1; }; S vs(A i) { S o; UNITY_SETUP_INSTANCE_ID(i); o.wp = Pos(i); o.cs = TransformWorldToHClip(o.wp); o.uv = i.uv * _Tile; return o; }
       half4 fs(S i) : SV_Target {
 #if defined(TP_CUTOUT)
-        clip(SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv).a - _Cut);
+        clip(SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv).a * TPClose(i.wp) - _Cut);
 #endif
         return 0; }
       ENDHLSL }

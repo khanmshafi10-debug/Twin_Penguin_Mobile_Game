@@ -23,7 +23,7 @@ Shader "TP/Water" {
 #else
         half3 rf = _TPFogCol.rgb;
 #endif
-        half3 c = body * (TPAmbient(half3(0, 1, 0)) + _MainLightColor.rgb * sh * .55); c = lerp(c, rf, fr); c += pow(saturate(dot(reflect(-V_, N), _MainLightPosition.xyz)), 260) * _MainLightColor.rgb * sh * 3; half f = SAMPLE_TEXTURE2D(_Foam, sampler_Bump, i.uv * .22 + float2(0, t * .13)).g * .6 + SAMPLE_TEXTURE2D(_Foam, sampler_Bump, i.uv * .51 + n1.xy * .05).g * .5; half fo = smoothstep(.70, .95, f + (1 - d) * .62 - .12) * .85; c = lerp(c, half3(.86, .93, .96) * (TPAmbient(half3(0, 1, 0)) + _MainLightColor.rgb * sh * .6), fo);
+        half3 c = body * (TPAmbient(half3(0, 1, 0)) + _MainLightColor.rgb * sh * .55); c = lerp(c, rf, fr); c += pow(saturate(dot(reflect(-V_, N), _MainLightPosition.xyz)), 260) * _MainLightColor.rgb * sh * 3; half f = SAMPLE_TEXTURE2D(_Foam, sampler_Bump, i.uv * .22 + float2(0, t * .13)).g * .6 + SAMPLE_TEXTURE2D(_Foam, sampler_Bump, i.uv * .51 + n1.xy * .05).g * .5; half fo = smoothstep(.70, .95, f + (1 - max(d, i.c.g)) * .62 - .12) * .85; c = lerp(c, half3(.86, .93, .96) * (TPAmbient(half3(0, 1, 0)) + _MainLightColor.rgb * sh * .6), fo);
         return half4(TPFogMix(c, i.wp), saturate(.72 + d * .26 + fo + fr) * i.c.a); }
       ENDHLSL }
   } }

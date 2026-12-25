@@ -24,6 +24,7 @@ namespace TwinPenguin
         }
         static bool Loops(string n) => n.EndsWith("Run") || n.EndsWith("Idle") || n.EndsWith("Slide") || n.EndsWith("Hang") || n.EndsWith("Swim") || n.EndsWith("Cheer") || n.EndsWith("Fall") || n.EndsWith("Dash");
         string Clip(string n) { if (anim.GetClip(n)) return n; foreach (AnimationState s in anim) if (s.name.EndsWith("|" + n) || s.name.EndsWith("_" + n)) return s.name; return null; }
+        public void Scarf(Color c) => wool.SetColor("_Color", c);
         public void Quality(int q) { furLayers = q == 0 ? 0 : q == 1 ? 4 : 8; lod = q == 0; Wear(outfit); }
         public void Wear(int o)
         {

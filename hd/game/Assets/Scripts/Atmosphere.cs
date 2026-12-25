@@ -29,11 +29,16 @@ namespace TwinPenguin
                 exp = .055f, rot = jg ? 40 : 200, haze = .85f, tint = C(.55f, .80f, 1.5f), shine = .25f, fog = al ? C(.075f, .13f, .25f) : jg ? C(.045f, .11f, .13f) : C(.06f, .12f, .20f), fogSun = C(.20f, .30f, .48f), mist = al ? new Vector4(.0085f, .035f, 18, .94f) : new Vector4(.0110f, .045f, 14, .95f), grade = jg ? new Vector4(1.25f, 1.0f, .10f, 0) : new Vector4(1.05f, 1.08f, .10f, 0), post = jg ? .95f : .80f, sat = 8, warm = -6, stars = 1, aurora = al ? 1 : m == MapId.Split ? .7f : .35f
             };
         }
+        static void Isle(Look l, Hour h)
+        {
+            l.mist = h == Hour.Day ? new Vector4(.0021f, .010f, 45, .86f) : h == Hour.Sunset ? new Vector4(.0026f, .010f, 40, .88f) : new Vector4(.0034f, .012f, 35, .92f); if (h == Hour.Day) { l.fog = C(.52f, .70f, .92f); l.fogSun = C(1.05f, .95f, .82f); l.power = 2.45f; l.sky *= 1.12f; l.side *= 1.28f; l.ground *= 1.30f; } l.sun = new Vector3(h == Hour.Day ? 38 : h == Hour.Sunset ? 20 : 48, 32, 0); /* the sun stands in the south west: the village, the hill and the ruins are lit from where people arrive */
+        }
         // inside a cave: hardly any sun, the crystals and mushrooms give the light
         static readonly Color CaveSkyS = C(.34f, .52f, .78f), CaveSideS = C(.26f, .42f, .66f), CaveLowS = C(.16f, .26f, .42f), CaveFogS = C(.030f, .075f, .135f), CaveSkyJ = C(.36f, .54f, .46f), CaveSideJ = C(.27f, .44f, .36f), CaveLowJ = C(.17f, .26f, .19f), CaveFogJ = C(.030f, .080f, .055f);
-        public void Apply(MapId m, Hour h = Hour.Day)
+        /// <summary>isle: the open island. Clear air, so everything can be seen from the hilltop.</summary>
+        public void Apply(MapId m, Hour h = Hour.Day, bool isle = false)
         {
-            var k = Kit.I; if (!sun) { sun = new GameObject("Sun").AddComponent<Light>(); sun.type = LightType.Directional; sun.transform.SetParent(transform, false); } now = Make(m, h); Map = m; Hour = h; snow = m != MapId.Jungle;
+            var k = Kit.I; if (!sun) { sun = new GameObject("Sun").AddComponent<Light>(); sun.type = LightType.Directional; sun.transform.SetParent(transform, false); } now = Make(m, h); if (isle) Isle(now, h); Map = m; Hour = h; snow = m != MapId.Jungle;
             sun.shadows = LightShadows.Soft; sun.shadowStrength = 1; sun.useColorTemperature = false; sun.transform.rotation = Quaternion.Euler(now.sun); sun.color = now.sunCol; RenderSettings.sun = sun; RenderSettings.ambientMode = AmbientMode.Trilight; RenderSettings.fog = false;
             var cube = now.dusk && k.skySunset ? k.skySunset : k.skyDay; k.sky.SetTexture("_Cube", cube); k.sky.SetFloat("_Exp", now.exp); k.sky.SetFloat("_Rot", now.rot); k.sky.SetFloat("_Hor", now.haze); k.sky.SetColor("_Tint", now.tint); k.sky.SetFloat("_Stars", now.stars); k.sky.SetFloat("_Aurora", now.aurora); RenderSettings.skybox = k.sky; RenderSettings.defaultReflectionMode = DefaultReflectionMode.Custom; RenderSettings.customReflectionTexture = cube;
             Shader.SetGlobalVector("_TPWind", new Vector4(wind.x, wind.y, wind.z, .16f)); Shader.SetGlobalColor("_TPGlow", snow ? C(.30f, 1.15f, 1.75f) : C(.42f, 1.10f, .62f)); Shader.SetGlobalColor("_TPLampCol", C(1.25f, 1.0f, .68f));

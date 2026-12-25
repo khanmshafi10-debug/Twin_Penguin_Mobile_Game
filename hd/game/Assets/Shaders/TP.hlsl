@@ -49,6 +49,12 @@ half3 TPShade(TPSurf s)
     return c + s.emit;
 }
 float3 TPWindMove(float3 wp, half w) { float t = _Time.y; float g = sin(t * 1.1 + wp.x * .09 + wp.z * .07) * .6 + .4; return wp + (_TPWind.xyz * g + float3(sin(t * 3.1 + wp.z * 1.7), sin(t * 3.7 + wp.x * 1.3) * .6, cos(t * 2.9 + wp.x * 1.9)) * .07) * w * _TPWind.w; }
+float4 _TPHero; // on the island the camera moves freely: leaves right in front of it, and leaves that would hide the penguin, get out of the way
+half TPClose(float3 wp)
+{
+    if (_TPFar < 1000) return 1; float3 a = wp - _WorldSpaceCameraPos, h = _TPHero.xyz - _WorldSpaceCameraPos; float far = max(length(h), .01); h /= far; float t = dot(a, h);
+    return min(smoothstep(.8, 3.4, length(a)), max(smoothstep(.40, 1.30, length(a - h * t)), smoothstep(far - 1.0, far - .3, t)));
+}
 void TPFade(float4 cs, float3 wp) { float l = distance(wp, _WorldSpaceCameraPos); if (l < 400) clip(1 - smoothstep(_TPFar - 70, _TPFar - 4, l) - frac(52.9829189 * frac(dot(cs.xy, float2(.06711056, .00583715)))) - .002); }
 #if defined(TP_LOW)
 // Weak phones: light, fog and the far edge are worked out per corner, the pixel only mixes textures. No clip(), so hidden pixels are never shaded.

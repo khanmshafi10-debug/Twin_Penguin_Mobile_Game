@@ -12,7 +12,7 @@ namespace TwinPenguin
         public static string Arg(string k, string d = null) { var a = Args; int i = Array.IndexOf(a, k); return i >= 0 && i + 1 < a.Length ? a[i + 1] : i >= 0 ? "" : d; }
         void Awake()
         {
-            Application.targetFrameRate = 60; Screen.sleepTimeout = SleepTimeout.NeverSleep; UnityEngine.Input.multiTouchEnabled = true; EnhancedTouchSupport.Enable(); Rpg.Load(); gameObject.AddComponent<Perf>(); if (Arg("-relay") != null) Net.Url = Arg("-relay"); int q = Rpg.D.quality >= 0 ? Rpg.D.quality : Mathf.Min(PlayerPrefs.GetInt("tier.auto", 2), Perf.Detect()); if (Arg("-tier") != null) q = int.Parse(Arg("-tier")); if (Arg("-solo") != null && Arg("-solo") != "-1") { Rpg.D.solo = Arg("-solo") != "0"; Rpg.D.one = Arg("-solo") == "2" ? 1 : 0; } if (Arg("-from") != null) Game.TestFrom = float.Parse(Arg("-from")); if (Arg("-hour") != null) Game.TestHour = int.Parse(Arg("-hour")); Sfx.Boot(); g = new GameObject("Game").AddComponent<Game>(); g.Setup(q); new GameObject("Ui").AddComponent<Ui>(); if (Arg("-test") == null) Cloud.Boot(); if (Arg("-test") != null) gameObject.AddComponent<Tester>();
+            ListenBack(); Application.targetFrameRate = 60; Screen.sleepTimeout = SleepTimeout.NeverSleep; UnityEngine.Input.multiTouchEnabled = true; EnhancedTouchSupport.Enable(); Rpg.Load(); gameObject.AddComponent<Perf>(); if (Arg("-relay") != null) Net.Url = Arg("-relay"); int q = Rpg.D.quality >= 0 ? Rpg.D.quality : Mathf.Min(PlayerPrefs.GetInt("tier.auto", 2), Perf.Detect()); if (Arg("-tier") != null) q = int.Parse(Arg("-tier")); if (Arg("-solo") != null && Arg("-solo") != "-1") { Rpg.D.solo = Arg("-solo") != "0"; Rpg.D.one = Arg("-solo") == "2" ? 1 : 0; } if (Arg("-from") != null) Game.TestFrom = float.Parse(Arg("-from")); if (Arg("-hour") != null) Game.TestHour = int.Parse(Arg("-hour")); Sfx.Boot(); g = new GameObject("Game").AddComponent<Game>(); g.Setup(q); new GameObject("Ui").AddComponent<Ui>(); if (Arg("-test") == null) Cloud.Boot(); if ((Arg("-test") ?? "").StartsWith("isle")) gameObject.AddComponent<IsleTest>(); else if (Arg("-test") != null) gameObject.AddComponent<Tester>();
         }
         void Update()
         {
@@ -26,7 +26,24 @@ namespace TwinPenguin
         void K(UnityEngine.InputSystem.Controls.KeyControl c, int s, Dir d) { if (c.wasPressedThisFrame) g.Input(s, d); }
         /// <summary>A swipe counts as soon as the thumb has moved about 5 mm; the thumb can stay down and swipe again.</summary>
         void Swipe(Finger f, Vector2 p) { var d = p - f.from; float min = Mathf.Clamp(Screen.dpi * Perf.Zoom * .19f, Screen.height * .035f, Screen.height * .075f); if (d.magnitude < min) return; f.from = p; g.Input(f.side, Mathf.Abs(d.x) > Mathf.Abs(d.y) ? (d.x > 0 ? Dir.Right : Dir.Left) : (d.y > 0 ? Dir.Up : Dir.Down)); }
-        void OnApplicationPause(bool p) { if (p) { Rpg.Save(); if (g && g.phase == Game.Phase.Play) OnBack?.Invoke(); } } public static event Action OnBack;
+        void OnApplicationPause(bool p) { if (p) { if (g && g.isle) g.isle.Remember(); Rpg.Save(); if (g && (g.phase == Game.Phase.Play || g.phase == Game.Phase.Island)) OnBack?.Invoke(); } } public static event Action OnBack;
+        /// <summary>True once after the phone's Back button. Android 13 and newer do not send Back as a key any more, so the game listens for it itself.</summary>
+        public static bool Back() { bool b = backHit; backHit = false; return b; } static volatile bool backHit;
+#if UNITY_ANDROID && !UNITY_EDITOR
+        static BackKey backKey;
+        class BackKey : AndroidJavaProxy { public BackKey() : base("android.window.OnBackInvokedCallback") { } [UnityEngine.Scripting.Preserve] public void onBackInvoked() { backHit = true; } }
+        static void ListenBack()
+        {
+            try
+            {
+                using var v = new AndroidJavaClass("android.os.Build$VERSION"); if (v.GetStatic<int>("SDK_INT") < 33 || backKey != null) return; backKey = new BackKey(); using var u = new AndroidJavaClass("com.unity3d.player.UnityPlayer"); var a = u.GetStatic<AndroidJavaObject>("currentActivity");
+                a.Call("runOnUiThread", new AndroidJavaRunnable(() => { try { using var d = a.Call<AndroidJavaObject>("getOnBackInvokedDispatcher"); d.Call("registerOnBackInvokedCallback", 1000000, backKey); } catch (Exception e) { Debug.LogWarning("back button: " + e.Message); } finally { a.Dispose(); } }));
+            }
+            catch (Exception e) { Debug.LogWarning("back button: " + e.Message); }
+        }
+#else
+        static void ListenBack() { }
+#endif
         public static void Buzz(int ms)
         {
             if (!Rpg.D.vibrate) return; 
