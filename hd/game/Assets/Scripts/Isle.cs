@@ -15,7 +15,8 @@ namespace TwinPenguin
         struct Step { public Vector3 p; public float yaw, s; public Walker.St st; } readonly List<Step> path = new List<Step>(); float walked;
 
         // ------------------------------------------------------------ arriving and leaving
-        public void Init(Game game) { g = game; land = new GameObject("Land").AddComponent<Island>(); land.transform.SetParent(transform, false); land.Build(); Things(); ready = true; }
+        /// <summary>Makes the ground, the scenery and everybody who lives here, step by step. Gives back how much is done, 0 to 1.</summary>
+        public IEnumerable<float> Init(Game game) { g = game; land = new GameObject("Land").AddComponent<Island>(); land.transform.SetParent(transform, false); foreach (float p in land.Build()) yield return p * .80f; foreach (float p in Things()) yield return .80f + p * .20f; ready = true; }
         public void Enter(Penguin lead, Penguin second, int quality)
         {
             if (!ready) return; gameObject.SetActive(true); On = true; Shader.SetGlobalFloat("_TPFar", 5000); Quality(quality); me = new Walker(lead, g.fx) { canGlide = D.glider }; me.Did += Did; pal = second; lead.transform.SetParent(null, false); var at = D.seen && (D.x != 0 || D.z != 0) ? new Vector2(D.x, D.z) : Land.Start; float yaw = D.seen ? D.yaw : 0; if (Net.In) { at = Spot(Land.Start.x + (Net.I.me - 1.5f) * 1.8f, Land.Start.y); yaw = 0; } /* friends meet in the village */ Sky(); Go(at, yaw); talking = false; stick = turn = Vector2.zero; use = UseKind.None; place = -1; D.seen = true; saveT = 20; Stop(); Refresh();
@@ -36,11 +37,11 @@ namespace TwinPenguin
         // ------------------------------------------------------------ things
         GameObject Kit3(string n, Vector3 at, float yaw, float size, bool snow, bool shadow = true) { var o = Kit.I.Spawn(n, snow ? Biome.Alpine : Biome.Jungle, transform, true, shadow); o.transform.SetPositionAndRotation(at, Quaternion.Euler(0, yaw, 0)); o.transform.localScale = Vector3.one * size; return o; }
         static Vector3 Ground(Vector2 p, float up = 0) => new Vector3(p.x, Mathf.Max(Land.Height(p.x, p.y), -9) + up, p.y); static float Off(Vector3 a, float x, float z) => new Vector2(a.x - x, a.z - z).magnitude;
-        void Things()
+        IEnumerable<float> Things()
         {
-            folk = new Penguin[Land.People.Length]; for (int i = 0; i < folk.Length; i++) { var f = Land.People[i]; var p = folk[i] = Penguin.Create(f.who, f.fit, transform); p.name = f.name; p.Scarf(f.scarf); p.transform.SetPositionAndRotation(Ground(new Vector2(f.x, f.z)), Quaternion.Euler(0, f.yaw, 0)); p.transform.localScale = Vector3.one * (i % 2 == 0 ? 1.06f : .96f); p.Play("Idle", 0); }
-            for (int i = 0; i < 3; i++) { chick[i] = Penguin.Create(i % 2, 1, transform); chick[i].name = "Chick" + i; chick[i].Scarf(Color.HSVToRGB(i * .3f + .12f, .8f, .95f)); chick[i].transform.localScale = Vector3.one * .52f; }
-            for (int i = 0; i < chest.Length; i++) { var c = Land.Chests[i]; bool t = i == Land.TempleChest; var at = t ? new Vector3(c.x, 10.58f, c.y) : Ground(c); chest[i] = Kit3("Chest", at, t ? 180 : i * 77, t ? 1.7f : 1.25f, false); }
+            folk = new Penguin[Land.People.Length]; for (int i = 0; i < folk.Length; i++) { var f = Land.People[i]; var p = folk[i] = Penguin.Create(f.who, f.fit, transform); p.name = f.name; p.Scarf(f.scarf); p.transform.SetPositionAndRotation(Ground(new Vector2(f.x, f.z)), Quaternion.Euler(0, f.yaw, 0)); p.transform.localScale = Vector3.one * (i % 2 == 0 ? 1.06f : .96f); p.Play("Idle", 0); yield return .10f * (i + 1); }
+            for (int i = 0; i < 3; i++) { chick[i] = Penguin.Create(i % 2, 1, transform); chick[i].name = "Chick" + i; chick[i].Scarf(Color.HSVToRGB(i * .3f + .12f, .8f, .95f)); chick[i].transform.localScale = Vector3.one * .52f; yield return .60f + .08f * (i + 1); }
+            for (int i = 0; i < chest.Length; i++) { var c = Land.Chests[i]; bool t = i == Land.TempleChest; var at = t ? new Vector3(c.x, 10.58f, c.y) : Ground(c); chest[i] = Kit3("Chest", at, t ? 180 : i * 77, t ? 1.7f : 1.25f, false); } yield return .90f;
             for (int i = 0; i < fish.Length; i++) { var f = Land.Fish[i]; fish[i] = Kit3("GoldFish", new Vector3(f.x, Mathf.Max(Land.Height(f.x, f.z), 0) + f.y, f.z), i * 40, 1.15f, false, false); }
             for (int i = 0; i < shell.Length; i++) shell[i] = Kit3("Shell", Ground(Land.Shells[i], .34f), i * 50, 1.7f, false); for (int i = 0; i < 5; i++) lakeFish[i] = Kit3("GoldFish", Vector3.zero, 0, .95f, false, false);
             for (int i = 0; i < 4; i++) bowl[i] = Kit3("BowlFire", Ground(Land.Bowls[i], -.04f), i * 60, 1.05f, false, false); var tp = new Vector3(Land.Temple.x, 10.58f, Land.Temple.y); door = Kit3("TempleDoor", tp + new Vector3(0, 0, -4.4f), 180, 1, false); doorId = Land.Add(tp, 180, 1, 0, 4.4f, 1.52f, .34f, 0, 3.8f);

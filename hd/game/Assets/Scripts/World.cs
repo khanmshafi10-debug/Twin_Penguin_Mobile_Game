@@ -106,11 +106,15 @@ namespace TwinPenguin
             }
             Debug.Log("TEST device pieces done");
         }
+        /// <summary>Set behind a loading screen: nothing moves there, so many pieces may be handed over per frame.</summary>
+        public bool hurry; readonly System.Diagnostics.Stopwatch pumpT = new System.Diagnostics.Stopwatch();
         /// <summary>Prepares what comes next while the game is running: a few pieces at a time, one hand-over per frame.</summary>
         void Pump(int cur)
         {
-            int busy = 0; bool gave = false; for (int o = 0; o < Course.N; o++) { var p = piece[Course.Mod(cur + o)]; if (p.live) continue; if (p.task == null) { if (busy >= Crew || Full) return; Begin(p); busy++; } else if (p.task.IsCompleted || Time.realtimeSinceStartup - p.began > Late) { if (!gave) { gave = true; Finish(p); } } else busy++; }
+            pumpT.Restart(); int busy = 0; bool gave = false; for (int o = 0; o < Course.N; o++) { var p = piece[Course.Mod(cur + o)]; if (p.live) continue; if (p.task == null) { if (busy >= Crew || Full) return; Begin(p); busy++; } else if (p.task.IsCompleted || Time.realtimeSinceStartup - p.began > Late) { if (!gave) { gave = !hurry || pumpT.ElapsedMilliseconds > 14; Finish(p); } } else busy++; }
         }
+        /// <summary>How much of the whole course is made, 0 to 1.</summary>
+        public float Part { get { if (piece == null) return 0; int n = 0; foreach (var p in piece) if (p.live) n++; return n / (float)piece.Length; } }
         public bool AllReady { get { foreach (var p in piece) if (!p.live) return false; return true; } }
 
         // ------------------------------------------------------------ far mountains

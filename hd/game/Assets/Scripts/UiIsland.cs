@@ -8,8 +8,16 @@ namespace TwinPenguin
         static string PlaceIcon(int i) => new[] { "cabin", "slide", "hill", "tree", "water", "temple", "fire", "beach", "light" }[i];
 
         // ------------------------------------------------------------ going there
-        public void Island() { if (open == "travel") return; Clear(over); open = "travel"; var r = Box(over, "travel", 0, 0, 1, 1, -300, -40, -300, -40); var i = Img(r, "panel", Ink, false, true); i.sprite = null; Img(At(r, "ic", .5f, .5f, .5f, .5f, 0, 70, 420, 197), "card_isle", Color.white, false); Txt(At(r, "t", .5f, .5f, .5f, .5f, 0, -70, 600, 60), "Penguin Island", 44, White, TextAnchor.MiddleCenter); Txt(At(r, "s", .5f, .5f, .5f, .5f, 0, -120, 600, 40), "Getting the island ready", 22, Mute, TextAnchor.MiddleCenter, false); StartCoroutine(Travel()); }
-        System.Collections.IEnumerator Travel() { yield return null; yield return null; if (open != "travel") yield break; firstVisit = !Rpg.D.isle.seen; g.Explore(); IsleHud(); FadeIn(); }
+        static readonly string[] Hints = { "Six penguins on the island have a job for you", "Press Slide on a slope to race down on your belly", "Sit down at a campfire to change the time of day", "Up to 4 friends can walk here with you and talk", "The big map takes you to every place you have found", "Golden fish and chests are hidden all over the island" }; static int hintNo = -1;
+        public void Island() { if (open == "travel") return; Clear(over); open = "travel"; if (hintNo < 0) hintNo = UnityEngine.Random.Range(0, Hints.Length); var c = Cover.Make(transform, "loading_isle", g.isle ? .9f : 1.6f, safe).Place(safe, "Penguin Island", Rpg.D.isle.seen ? Hints[hintNo++ % Hints.Length] : "Walk with your left thumb, look around with your right thumb"); StartCoroutine(Travel(c)); }
+        /// <summary>The island is made a little per frame, so the loading screen stays alive on slow phones too.</summary>
+        System.Collections.IEnumerator Travel(Cover c)
+        {
+            yield return null; yield return null; var work = g.MakeIsle().GetEnumerator(); var sw = System.Diagnostics.Stopwatch.StartNew(); bool more = true;
+            while (more) { sw.Restart(); while (more && sw.ElapsedMilliseconds < 12) { more = work.MoveNext(); if (more) c.To(work.Current * .92f); } if (more && open != "travel") { while (work.MoveNext()) { } more = false; } /* something else began: finish at once */ yield return null; }
+            if (open != "travel") { if (g.isle && !g.isle.On) g.isle.gameObject.SetActive(false); c.Lift(); yield break; }
+            firstVisit = !Rpg.D.isle.seen; g.Explore(); IsleHud(); c.To(.96f); for (int i = 0; i < 4; i++) yield return null; c.Lift();
+        }
         void IsleHud()
         {
             Wipe(); open = "isle"; lastLevel = Rpg.D.level; later.Clear(); toastFree = 0; tipStep = firstVisit ? 0 : 99; tipNext = Time.time + 1.2f;

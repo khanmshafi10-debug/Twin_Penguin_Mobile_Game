@@ -13,18 +13,20 @@ namespace TwinPenguin
         Tile[] tile; int q = 2; readonly Mesh[] card = new Mesh[FarTrees.Length]; Material[] cardMat; readonly Dictionary<int, Batch> batches = new Dictionary<int, Batch>(); readonly Matrix4x4[] buf = new Matrix4x4[250]; readonly List<Mesh> made = new List<Mesh>(); readonly Plane[] pl = new Plane[6]; Vector3 atP = new Vector3(1e6f, 0, 0); Quaternion atR = Quaternion.identity; float atF; readonly List<(Transform t, Vector3 p, float k)> balloons = new List<(Transform, Vector3, float)>();
         static void Kill(Object o) { if (Application.isPlaying) Destroy(o); else DestroyImmediate(o); } void OnDestroy() { foreach (var m in made) Kill(m); }
 
-        public void Build()
+        /// <summary>Makes the island in small steps, so the loading screen can move meanwhile. Gives back how much is done, 0 to 1.</summary>
+        public IEnumerable<float> Build()
         {
-            Land.Load(); var k = Kit.I; tile = new Tile[TX * TZ]; var ground = new GameObject("Ground").transform; ground.SetParent(transform, false); var sea = new GameObject("Sea").transform; sea.SetParent(transform, false);
+            Land.Load(); yield return .12f; var k = Kit.I; tile = new Tile[TX * TZ]; var ground = new GameObject("Ground").transform; ground.SetParent(transform, false); var sea = new GameObject("Sea").transform; sea.SetParent(transform, false);
             for (int j = 0; j < TZ; j++) for (int i = 0; i < TX; i++)
                 {
                     var t = tile[j * TX + i] = new Tile { i = i, j = j }; float lo = 1e9f, hi = -1e9f; for (int b = 0; b <= T; b += 2) for (int a = 0; a <= T; a += 2) { float y = Land.At(i * T + a, j * T + b); lo = Mathf.Min(lo, y); hi = Mathf.Max(hi, y); } var c = new Vector3(Land.X0 + i * T + T / 2, (lo + hi) / 2, Land.Z0 + j * T + T / 2); t.box = new Bounds(c, new Vector3(T, hi - lo + 1, T));
                     if (hi > -4.5f) { var g = new GameObject("Tile" + i + "_" + j); g.transform.SetParent(ground, false); t.mf = g.AddComponent<MeshFilter>(); var r = g.AddComponent<MeshRenderer>(); r.sharedMaterial = k.isleGround; r.shadowCastingMode = ShadowCastingMode.Off; r.lightProbeUsage = LightProbeUsage.Off; r.reflectionProbeUsage = ReflectionProbeUsage.Off; Use(t, 2); }
-                    if (lo < .1f) Water(sea, i, j, hi < -2.6f ? 8 : 2);
+                    if (lo < .1f) Water(sea, i, j, hi < -2.6f ? 8 : 2); yield return .12f + .70f * (j * TX + i + 1) / (TX * TZ);
                 }
-            Ring(sea); for (int i = 0; i < card.Length; i++) { float s = FarSize(k.Get(FarTrees[i]).near.bounds), y = k.Get(FarTrees[i]).near.bounds.min.y, u = i % 4 * .25f, v = i / 4 * .5f; const float e = .004f; var m = new Mesh { name = FarTrees[i] + "_card" }; m.vertices = new[] { new Vector3(-s / 2, y, 0), new Vector3(s / 2, y, 0), new Vector3(s / 2, y + s, 0), new Vector3(-s / 2, y + s, 0) }; m.uv = new[] { new Vector2(u + .25f - e, v + e), new Vector2(u + e, v + e), new Vector2(u + e, v + .5f - e), new Vector2(u + .25f - e, v + .5f - e) }; m.triangles = new[] { 0, 1, 2, 0, 2, 3 }; card[i] = m; made.Add(m); } cardMat = new[] { k.isleCards };
+            Ring(sea); for (int i = 0; i < card.Length; i++) { float s = FarSize(k.Get(FarTrees[i]).near.bounds), y = k.Get(FarTrees[i]).near.bounds.min.y, u = i % 4 * .25f, v = i / 4 * .5f; const float e = .004f; var m = new Mesh { name = FarTrees[i] + "_card" }; m.vertices = new[] { new Vector3(-s / 2, y, 0), new Vector3(s / 2, y, 0), new Vector3(s / 2, y + s, 0), new Vector3(-s / 2, y + s, 0) }; m.uv = new[] { new Vector2(u + .25f - e, v + e), new Vector2(u + e, v + e), new Vector2(u + e, v + .5f - e), new Vector2(u + .25f - e, v + .5f - e) }; m.triangles = new[] { 0, 1, 2, 0, 2, 3 }; card[i] = m; made.Add(m); } cardMat = new[] { k.isleCards }; yield return .84f; int done = 0;
             foreach (var p in Land.puts)
             {
+                if (++done % 150 == 0) yield return .84f + .16f * done / Land.puts.Count;
                 if (p.item == "Balloon") { var g = k.Spawn(p.item, p.b, transform, true, false); g.transform.SetPositionAndRotation(p.p, p.Rot); g.transform.localScale = Vector3.one * p.size; balloons.Add((g.transform, p.p, p.yaw)); continue; }
                 int id = k.Id(p.item), cd = System.Array.IndexOf(FarTrees, p.item); var bd = k.items[id].near.bounds; float e = bd.extents.magnitude; var m = Matrix4x4.TRS(p.p, p.Rot, Vector3.one * p.size); int i = Mathf.Clamp((int)(p.p.x - Land.X0) / T, 0, TX - 1), j = Mathf.Clamp((int)(p.p.z - Land.Z0) / T, 0, TZ - 1); var t = tile[j * TX + i]; var c = m.MultiplyPoint3x4(bd.center); t.items.Add(new Item { item = id, card = cd, tree = cd >= 0, b = p.b, m = m, c = c, r = e * p.size, h = bd.size.y * p.size }); t.box.Encapsulate(new Bounds(c, bd.size * p.size));
             }

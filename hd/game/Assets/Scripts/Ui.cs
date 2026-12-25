@@ -4,7 +4,7 @@ namespace TwinPenguin
     /// <summary>Every screen of the game. Built in code, so it fits any phone shape.</summary>
     public partial class Ui : MonoBehaviour
     {
-        Canvas cv; CanvasScaler sc; Image veil; float dark; void FadeIn() { dark = 1.25f; veil.enabled = true; veil.color = H("050B12"); } RectTransform safe, page, hud, over, top; Game g; string open = ""; public string Open => open; Rect lastSafe; int lastW; Text tCoin, tGem, tLevel, tRank, tXp; Image xpBar; GameObject menuScrim;
+        Canvas cv; CanvasScaler sc; Image veil; float dark; void FadeIn() { dark = 1.25f; veil.enabled = true; veil.color = H("0C1830"); } RectTransform safe, page, hud, over, top; Game g; string open = ""; public string Open => open; Rect lastSafe; int lastW; Text tCoin, tGem, tLevel, tRank, tXp; Image xpBar; GameObject menuScrim;
         Text hScore, hDist, hCoin, hMul, hPlace, hFish; Image hGoal, hCombo; GameObject fishG, ticks; CanvasGroup comboG; readonly Image[,] pow = new Image[2, 4]; readonly GameObject[,] powG = new GameObject[2, 4]; float placeT; readonly RectTransform[] side = new RectTransform[2]; float shownScore; int wearFor, mapPick, stagePick = -1; public void Pick(int map) => mapPick = map; Text hintT; CanvasGroup hintG; float hintUntil;
         static readonly string[] MapName = { "Alpine", "Jungle", "Split" }, MapWhat = { "Snow village, ice canyon and a cold river", "Old ruins, tall trees and warm light", "Left thumb in the jungle, right thumb in the snow" }; static string What(int m) => m == 2 && Rpg.D.solo ? "From the jungle to the snow and back, inside the caves" : MapWhat[m];
         void Awake()
@@ -17,7 +17,7 @@ namespace TwinPenguin
         void Update()
         {
             if (Screen.safeArea != lastSafe || Screen.width != lastW) Fit(); var k = UnityEngine.InputSystem.Keyboard.current; bool esc = k != null && k.escapeKey.wasPressedThisFrame; if (App.Back() || esc) Back(); bool play = g.phase == Game.Phase.Play || g.phase == Game.Phase.Intro || g.phase == Game.Phase.Fallen; if (hud.gameObject.activeSelf != play) hud.gameObject.SetActive(play); if (play && open != "run") { Wipe(); open = "run"; shownScore = 0; lastScore = -1; lastDist = lastCoin = lastCombo = -1; hudT = 0; } if (play) HudTick(); else if (open == "isle" && g.phase == Game.Phase.Island) IsleTick(); FriendsTick();
-            if (dark > 0) { dark -= Mathf.Min(Time.unscaledDeltaTime, .04f) * 3; veil.color = H("050B12", Mathf.Clamp01(dark)); if (dark <= 0) veil.enabled = false; }
+            if (dark > 0) { dark -= Mathf.Min(Time.unscaledDeltaTime, .04f) * 3; veil.color = H("0C1830", Mathf.SmoothStep(0, 1, dark)); if (dark <= 0) veil.enabled = false; }
             hintG.alpha = Mathf.MoveTowards(hintG.alpha, Time.time < hintUntil && play ? 1 : 0, Time.unscaledDeltaTime * 4);
         }
         void Back() { if (g.phase == Game.Phase.Island) { if (open == "travel") return; if (over.Find("map")) CloseMap(); else if (g.paused || over.childCount > 0 && !Is.talking) Resume(); else IslePause(); } else if (g.phase == Game.Phase.Play) { if (g.paused || g.online && over.childCount > 0) Resume(); else Pause(); } else if ((g.phase == Game.Phase.Menu || g.phase == Game.Phase.Over) && open != "home" && open != "travel") { if (over.childCount > 0 && open != "results") Clear(over); else Home(); } }
@@ -25,13 +25,16 @@ namespace TwinPenguin
         void Scrim(float a, bool side = false) { var r = Box(page, "scrim", 0, 0, 1, 1, -300, -40, -300, -40); var i = Img(r, side ? "side" : "panel", H("07101A", a), false, false); i.preserveAspect = false; if (!side) i.sprite = null; }
 
         // ================================================================= home
-        void Splash()
+        /// <summary>The start: the same picture Android shows while the engine starts, cropped the same way, so nothing jumps. The line follows the making of the 3 km course; what is ready then never has to be made while running.</summary>
+        void Splash() => StartCoroutine(Arrive(Cover.Make(transform, "loading", .9f, safe).OnSnow(.190f, .372f, .092f)));
+        System.Collections.IEnumerator Arrive(Cover c)
         {
-            var r = Box(transform, "Splash", 0, 0, 1, 1); r.gameObject.AddComponent<CanvasGroup>(); var bg = Img(r, "panel", Ink, false, true); bg.sprite = null; /* the same picture Android shows while the engine starts, cropped the same way */ var pic = At(r, "pic", .5f, .5f, .5f, .5f, 0, 0, 100, 100); Img(pic, "loading", Color.white, false); var fit = pic.gameObject.AddComponent<AspectRatioFitter>(); fit.aspectRatio = 2; fit.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent; var b = At(pic, "bar", .501f, .269f, 0, .5f, 0, 0, 300, 10); var f = Bar(b, Amber, 0); StartCoroutine(Fade(r.gameObject, f));
+            g.world.hurry = true; for (float t = 0; t < 1.2f && !g.world.AllReady; t += Mathf.Min(Time.unscaledDeltaTime, .25f)) { c.To(.10f + .88f * g.world.Part); yield return null; } g.world.hurry = false; /* a slow phone makes the rest behind the menu */ bool done = false; c.Lift(() => done = true); while (!done) yield return null;
+            if (Rpg.WelcomeBack) { Rpg.WelcomeBack = false; Rpg.Save(); Toast("Welcome back", "A gift for you: 1,500 coins and 20 gems", 1); } if (Rpg.D.news < 230) { bool old = Rpg.D.runs > 0; Rpg.D.news = 230; Rpg.Save(); if (old && open == "home") { News(); yield break; } } if (Rpg.DailyReady(DateTime.Now) && Rpg.D.runs > 0 && open == "home") Daily();
         }
-        System.Collections.IEnumerator Fade(GameObject r, Image f) { var c = r.GetComponent<CanvasGroup>(); for (float t = 0; t < 1; t += Mathf.Min(Time.unscaledDeltaTime, .05f) / .9f) { SetBar(f, t); yield return null; } SetBar(f, 1); for (float t = 0; t < 1; t += Mathf.Min(Time.unscaledDeltaTime, .05f) / .35f) { c.alpha = 1 - t; yield return null; } Destroy(r); if (Rpg.WelcomeBack) { Rpg.WelcomeBack = false; Rpg.Save(); Toast("Welcome back", "A gift for you: 1,500 coins and 20 gems", 1); } if (Rpg.D.news < 230) { bool old = Rpg.D.runs > 0; Rpg.D.news = 230; Rpg.Save(); if (old && open == "home") { News(); yield break; } } if (Rpg.DailyReady(DateTime.Now) && Rpg.D.runs > 0 && open == "home") Daily(); }
         void News() { var r = Dialog(640, 452, "New in this version"); string[] s = { "Play together with up to 4 friends", "Walk on Penguin Island with your friends", "Race for 2 to 4 players", "Talk to each other while you play" }; for (int i = 0; i < 4; i++) { Icon(TL(r, "i", 60, 104 + i * 58, 46, 46), "star", 32, Amber); Txt(TL(r, "t", 120, 104 + i * 58, 480, 46), s[i], 25, White, TextAnchor.MiddleLeft, false); } Push(At(r, "ok", .5f, 0, .5f, 0, 0, 24, 260, 70), "Let's go", null, Amber, Dark, 30, () => Clear(over)); }
-        void Logo(RectTransform r, float k, TextAnchor a) { bool c = a == TextAnchor.MiddleCenter; var t1 = Txt(Box(r, "a", 0, .42f, 1, 1), "TWIN PENGUIN", (int)(58 * k), White, c ? TextAnchor.LowerCenter : TextAnchor.LowerLeft, true, true); t1.fontStyle = FontStyle.Italic; var t2 = Txt(Box(r, "b", 0, 0, 1, .42f, c ? 0 : 2), "R U S H", (int)(34 * k), Amber, c ? TextAnchor.UpperCenter : TextAnchor.UpperLeft, true, true); t2.fontStyle = FontStyle.Italic; }
+        /// <summary>The name of the game, drawn for it: the two I are the twins with their scarves.</summary>
+        void Logo(RectTransform r) { Img(r, "wordmark", Color.white, false); var h = r.gameObject.AddComponent<Shadow>(); h.effectColor = new Color(0, .03f, .08f, .45f); h.effectDistance = new Vector2(0, -2); }
         void Wallet() { if (tCoin) tCoin.text = N(Rpg.D.coins); if (tGem) tGem.text = N(Rpg.D.gems); if (tLevel) { tLevel.text = Rpg.D.level.ToString(); tRank.text = Rpg.Rank(Rpg.D.level); tXp.text = $"{Rpg.D.xp} / {Rpg.XpFor(Rpg.D.level)} XP"; SetBar(xpBar, Rpg.D.xp / (float)Rpg.XpFor(Rpg.D.level)); } }
         void TopBar(string title)
         {
@@ -44,7 +47,7 @@ namespace TwinPenguin
         public void Home()
         {
             if (Net.I && Net.I.stage != Net.Stage.Off) Net.I.Leave();             if (g.phase != Game.Phase.Menu) { FadeIn(); g.Home(); } else g.cam.Back(); if (g.solo) g.Peek(g.one); foreach (var p in g.pen) if (p.gameObject.activeSelf && p.Now != "Idle") p.Play("Idle", .2f); open = "home"; Wipe(); Scrim(.80f, true); TopBar(null); var d = Rpg.D;
-            var col = Box(page, "Left", 0, 0, 0, 1, 40, 0, -560, 0); col.gameObject.AddComponent<Enter>().from = new Vector2(-40, 0); Logo(TL(col, "logo", 0, 92, 520, 124), 1, TextAnchor.MiddleLeft);
+            var col = Box(page, "Left", 0, 0, 0, 1, 40, 0, -560, 0); col.gameObject.AddComponent<Enter>().from = new Vector2(-40, 0); Logo(TL(col, "logo", -6, 100, 456, 107));
             // how many penguins: one uses the whole track and both thumbs, two are the classic game
             for (int i = 0; i < 2; i++) { bool alone = i == 0, on = d.solo == alone; var c = TL(col, "mode" + i, i * (d.solo ? 206 : 241), 226, d.solo ? 198 : 235, 54); Push(c, alone ? "1 penguin" : "2 penguins", null, on ? H("1E9CC6") : H("2B435B"), White, 25, () => SetMode(alone, d.one, Home), "tab"); if (on) Img(Box(c, "sel", 0, 0, 1, 1), "line", Amber); }
             if (d.solo) { var c = TL(col, "who", 412, 226, 64, 54); Panel(c, d.one == 0 ? H("1E9CC6") : H("E0641C")); Img(Box(c, "i", 0, 0, 1, 1, 4, 2, 4, 2), "i_O" + d.outfit[d.one], Color.white, false); var sw = At(c, "sw", 1, 0, .5f, .5f, -6, 8, 26, 26); Img(sw, "circle", Ink); Icon(Box(sw, "i", 0, 0, 1, 1), "replay", 18, White); Btn(c, () => SetMode(true, 1 - d.one, Home), "tab"); }

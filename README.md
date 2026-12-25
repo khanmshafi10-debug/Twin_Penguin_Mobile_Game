@@ -26,6 +26,7 @@ This repository holds both versions of the game:
 - **Progress:** 60 levels, a 60-stage Journey, six gear items, quests, chests and a daily gift
 - **Six outfits,** chosen separately for each penguin
 - **Three quality levels,** picked from the phone's chip and memory and adjusted while you play
+- **Loading screens (new in 2.3.1)** rendered in Blender from the game's own penguins, houses and island (`hd/art/key`)
 - **Works offline.** Only playing with friends needs internet
 
 | Friends on the island | Race for 2 to 4 |
@@ -43,6 +44,8 @@ This repository holds both versions of the game:
 | ![Glider jump](docs/screenshots/glider.jpg) | ![Glow caves](docs/screenshots/glow-cave.jpg) |
 | **Avalanche** | **Rope swing** |
 | ![Avalanche](docs/screenshots/avalanche.jpg) | ![Rope swing](docs/screenshots/rope-swing.jpg) |
+| **Start screen** | **On the way to the island** |
+| ![Start screen](docs/screenshots/loading.jpg) | ![Loading screen of Penguin Island](docs/screenshots/loading-island.jpg) |
 | **Journey** | **Room and voice chat** |
 | ![Journey](docs/screenshots/journey.jpg) | ![Room with voice chat](docs/screenshots/friends-room.jpg) |
 

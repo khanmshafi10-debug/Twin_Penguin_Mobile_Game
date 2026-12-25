@@ -12,7 +12,7 @@ namespace TwinPenguin
             if (mode == "isleui") yield return Screens(); else if (mode == "isletour") yield return Tour(); else if (mode == "isletouch") yield return Fingers(); else if (mode == "islecam") yield return Views(); else if (mode == "islenear") yield return Close(); else yield return Bot(); yield return new WaitForSecondsRealtime(.3f); Application.Quit();
         }
         IEnumerator Shot(string n, float wait = .5f) { yield return new WaitForSecondsRealtime(wait); ScreenCapture.CaptureScreenshot($"{dir}/{shots++:00}_{n}.png"); yield return new WaitForSecondsRealtime(.2f); }
-        IEnumerator Go() { float t = Time.realtimeSinceStartup; ui.Show("isle"); while (g.phase != Game.Phase.Island) yield return null; yield return null; Debug.Log($"TEST isle ready in {(Time.realtimeSinceStartup - t) * 1000:0} ms: {I.Stats()}"); }
+        IEnumerator Go() { float t = Time.realtimeSinceStartup; ui.Show("isle"); while (g.phase != Game.Phase.Island) yield return null; float r = Time.realtimeSinceStartup; while (FindAnyObjectByType<Cover>()) yield return null; t += Time.realtimeSinceStartup - r; /* the picture has gone: now it can be touched and filmed */ yield return null; Debug.Log($"TEST isle ready in {(Time.realtimeSinceStartup - t) * 1000:0} ms: {I.Stats()}"); }
 
         // ------------------------------------------------------------ camera
         /// <summary>While the test plays: is the penguin visible in this frame? Something in front of it, or a camera inside a thing, both count. Asks the real picture geometry, not the simple walls.</summary>
@@ -68,7 +68,7 @@ namespace TwinPenguin
         /// <summary>Plays with real touch events, several fingers at once, through the same path as fingers on a phone.</summary>
         IEnumerator Fingers()
         {
-            glass = UnityEngine.InputSystem.Touchscreen.current ?? UnityEngine.InputSystem.InputSystem.AddDevice<UnityEngine.InputSystem.Touchscreen>(); yield return new WaitForSecondsRealtime(4); /* the loading picture still takes every touch before */ yield return Go(); yield return new WaitForSecondsRealtime(1); I.Go(Land.Start, 0); yield return new WaitForSecondsRealtime(.3f);
+            glass = UnityEngine.InputSystem.Touchscreen.current ?? UnityEngine.InputSystem.InputSystem.AddDevice<UnityEngine.InputSystem.Touchscreen>(); while (FindAnyObjectByType<Cover>()) yield return null; yield return new WaitForSecondsRealtime(.5f); /* the loading picture takes every touch before */ yield return Go(); yield return new WaitForSecondsRealtime(1); I.Go(Land.Start, 0); yield return new WaitForSecondsRealtime(.3f);
             var began = UnityEngine.InputSystem.TouchPhase.Began; var moved = UnityEngine.InputSystem.TouchPhase.Moved; var ended = UnityEngine.InputSystem.TouchPhase.Ended; float u = Screen.height / 720f; var c = On("stick"); Vector2 a = Me; Send(1, c, began); yield return null;
             for (int i = 1; i <= 6; i++) { Send(1, c + new Vector2(0, 15 * i * u), moved); yield return null; } yield return new WaitForSecondsRealtime(1); Need((Me - a).magnitude > 3.5f, $"left thumb walks: {(Me - a).magnitude:0.0} m in 1 s");
             float y = I.me.p.y; int id2 = 2; Send(id2, On("jump"), began); yield return new WaitForSecondsRealtime(.12f); bool up = I.me.st == Walker.St.Air; Send(id2, On("jump"), ended); Need(up, "right thumb jumps while the left one walks"); yield return new WaitForSecondsRealtime(1); a = Me; yield return new WaitForSecondsRealtime(.4f); Need((Me - a).magnitude > 1, "still walking after the jump");

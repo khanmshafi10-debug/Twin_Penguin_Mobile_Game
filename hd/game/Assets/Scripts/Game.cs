@@ -25,9 +25,11 @@ namespace TwinPenguin
         // ------------------------------------------------------------ the open island
         /// <summary>Penguin Island, made the first time somebody goes there. fromIsle: this run was started at a gate on the island.</summary>
         public Isle isle; public bool fromIsle; public void Say(string a, string b, int kind) => Toast?.Invoke(a, b, kind);
+        /// <summary>Makes the island in small steps (nothing to do if it is there already). Gives back how much is done, 0 to 1.</summary>
+        public IEnumerable<float> MakeIsle() { if (isle) yield break; var n = new GameObject("Penguin Island").AddComponent<Isle>(); foreach (float p in n.Init(this)) yield return p; isle = n; }
         public void Explore()
         {
-            CancelInvoke(); if (!isle) { isle = new GameObject("Penguin Island").AddComponent<Isle>(); isle.Init(this); } paused = false; Time.timeScale = 1; V = 0; online = false; bool group = Net.In; Mode(Rpg.D.solo || group, Rpg.D.solo ? Rpg.D.one : 0); friends.Sync(); friends.Hide(); spawner.Reset(1, 1e6f, solo, one); fx.Clear(); world.Show(false); phase = Phase.Island; fromIsle = false; for (int i = 0; i < 2; i++) { run[i].Reset(); pen[i].Flash(Color.white, 0); } Dress(); int lead = solo ? one : 0; isle.Enter(pen[lead], solo ? null : pen[1 - lead], Perf.Level); Sfx.Music(0);
+            CancelInvoke(); foreach (float _ in MakeIsle()) { } paused = false; Time.timeScale = 1; V = 0; online = false; bool group = Net.In; Mode(Rpg.D.solo || group, Rpg.D.solo ? Rpg.D.one : 0); friends.Sync(); friends.Hide(); spawner.Reset(1, 1e6f, solo, one); fx.Clear(); world.Show(false); phase = Phase.Island; fromIsle = false; for (int i = 0; i < 2; i++) { run[i].Reset(); pen[i].Flash(Color.white, 0); } Dress(); int lead = solo ? one : 0; isle.Enter(pen[lead], solo ? null : pen[1 - lead], Perf.Level); Sfx.Music(0);
         }
         void OffIsle() { if (!isle || !isle.On) return; isle.Leave(); world.Show(true); }
         public void Home()
